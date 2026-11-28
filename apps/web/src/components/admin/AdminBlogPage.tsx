@@ -104,8 +104,11 @@ function EditorToolbar({ editor, onImageUpload }: { editor: ReturnType<typeof us
         if (editor.isActive('link')) {
           editor.chain().focus().unsetLink().run()
         } else {
-          const url = prompt('Enter URL:')
-          if (url) editor.chain().focus().setLink({ href: url }).run()
+          const raw = prompt('Enter URL:')
+          if (raw) {
+            const href = /^https?:\/\/|^mailto:|^tel:|^\//.test(raw) ? raw : 'https://' + raw
+            editor.chain().focus().setLink({ href }).run()
+          }
         }
       }, 'Link', <span style={{ textDecoration: 'underline' }}>Lk</span>)}
       <span className="adm-blog-tdiv" />
@@ -233,7 +236,7 @@ function PostEditor({ post, categories, onBack }: {
   const imgInputRef = useRef<HTMLInputElement>(null)
   const [newCatName, setNewCatName] = useState('')
   const [addingCat, setAddingCat] = useState(false)
-  const [showAddCat, setShowAddCat] = useState(false)
+  const [showCatMgr, setShowCatMgr] = useState(false)
 
   // Find current category id from name
   useEffect(() => {
@@ -267,11 +270,20 @@ function PostEditor({ post, categories, onBack }: {
       qc.invalidateQueries({ queryKey: ['admin-blog-categories'] })
       setCategoryId(res.data.data.id)
       setNewCatName('')
-      setShowAddCat(false)
     } catch {
       setError('Failed to create category.')
     } finally {
       setAddingCat(false)
+    }
+  }
+
+  async function deleteCategory(id: string) {
+    if (categoryId === id) setCategoryId('')
+    try {
+      await api.delete(`/api/v1/blog/admin/categories/${id}`)
+      qc.invalidateQueries({ queryKey: ['admin-blog-categories'] })
+    } catch {
+      setError('Failed to delete category.')
     }
   }
 
@@ -389,8 +401,8 @@ function PostEditor({ post, categories, onBack }: {
           <div className="adm-blog-side-section">
             <div className="adm-blog-side-sublabel">
               <span className="adm-blog-side-label" style={{ margin: 0 }}>Category</span>
-              <button type="button" className="adm-blog-add-cat-link" onClick={() => setShowAddCat(!showAddCat)}>
-                {showAddCat ? 'Cancel' : '+ Add'}
+              <button type="button" className="adm-blog-add-cat-link" onClick={() => setShowCatMgr(!showCatMgr)}>
+                {showCatMgr ? 'Done' : 'Manage'}
               </button>
             </div>
             <select
@@ -401,25 +413,43 @@ function PostEditor({ post, categories, onBack }: {
               <option value="">Uncategorized</option>
               {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            {showAddCat && (
-              <div className="adm-blog-add-cat">
-                <input
-                  className="adm-blog-inp"
-                  placeholder="Category name..."
-                  value={newCatName}
-                  onChange={e => setNewCatName(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); createCategory() } }}
-                />
-                <button
-                  type="button"
-                  className="adm-btn adm-blog-btn-pub"
-                  style={{ padding: '6px 12px', fontSize: 12 }}
-                  onClick={createCategory}
-                  disabled={!newCatName.trim() || addingCat}
-                >
-                  {addingCat ? <RotateCw size={12} className="adm-spin" /> : <Plus size={12} />}
-                  Add
-                </button>
+            {showCatMgr && (
+              <div className="adm-blog-cat-mgr">
+                {categories.length > 0 && (
+                  <div className="adm-blog-cat-list">
+                    {categories.map(c => (
+                      <div key={c.id} className="adm-blog-cat-row">
+                        <span>{c.name}</span>
+                        <button
+                          type="button"
+                          className="adm-blog-cat-rm"
+                          onClick={() => deleteCategory(c.id)}
+                          title="Delete category"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="adm-blog-add-cat">
+                  <input
+                    className="adm-blog-inp"
+                    placeholder="New category..."
+                    value={newCatName}
+                    onChange={e => setNewCatName(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); createCategory() } }}
+                  />
+                  <button
+                    type="button"
+                    className="adm-btn adm-blog-btn-pub"
+                    style={{ padding: '6px 12px', fontSize: 12 }}
+                    onClick={createCategory}
+                    disabled={!newCatName.trim() || addingCat}
+                  >
+                    {addingCat ? <RotateCw size={12} className="adm-spin" /> : <Plus size={12} />}
+                  </button>
+                </div>
               </div>
             )}
           </div>

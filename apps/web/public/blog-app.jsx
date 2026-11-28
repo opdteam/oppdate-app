@@ -1,26 +1,26 @@
 (function () {
-  const blogDs = () => window.OppDateDesignSystem_4aa598 || {};
-  const blogSections = () => window.OMBLOG || {};
-  const blogBottom = () => window.OM || {};
-  const BLOG_NAV_MARK = (window.__resources && window.__resources.monogram) || 'assets/oppdate-monogram.png';
+  var blogDs = function () { return window.OppDateDesignSystem_4aa598 || {}; };
+  var blogSections = function () { return window.OMBLOG || {}; };
+  var blogBottom = function () { return window.OM || {}; };
+  var BLOG_NAV_MARK = (window.__resources && window.__resources.monogram) || 'assets/oppdate-monogram.png';
 
   function BlogBackToTop() {
-    const [show, setShow] = React.useState(false);
-    React.useEffect(() => {
-      const check = () => setShow(window.scrollY > window.innerHeight * 0.5);
+    var _s = React.useState(false), show = _s[0], setShow = _s[1];
+    React.useEffect(function () {
+      var check = function () { setShow(window.scrollY > window.innerHeight * 0.5); };
       window.addEventListener('scroll', check, { passive: true });
       check();
-      return () => window.removeEventListener('scroll', check);
+      return function () { window.removeEventListener('scroll', check); };
     }, []);
-    const Icon = blogDs().Icon;
+    var Icon = blogDs().Icon;
     if (!Icon) return null;
-    const reduced = window.REDUCED && window.REDUCED.matches;
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     return (
       <button
         type="button"
         aria-label="Back to top"
         className="om-circle-btn"
-        onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+        onClick={function () { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); }}
         style={{
           position: 'fixed', right: 28, bottom: 28, zIndex: 80,
           width: 52, height: 52, borderRadius: 'var(--radius-pill)',
@@ -38,18 +38,17 @@
   }
 
   function BlogPage() {
-    const NavBar = blogDs().NavBar;
-    const Footer = blogDs().Footer;
-    const CursorBadge = blogDs().CursorBadge;
-    const S = blogSections();
-    const B = blogBottom();
+    var NavBar = blogDs().NavBar;
+    var Footer = blogDs().Footer;
+    var CursorBadge = blogDs().CursorBadge;
+    var S = blogSections();
+    var B = blogBottom();
 
     return (
       <>
         <NavBar markSrc={BLOG_NAV_MARK} />
         <S.BlogHero />
         <S.BlogListing />
-        <S.BlogNewsletter />
         <div style={{ position: 'relative', background: 'var(--surface-dark)', isolation: 'isolate' }}>
           <B.FooterWatermark />
           <Footer
@@ -64,16 +63,16 @@
     );
   }
 
-  let __blogRoot = null;
+  var __blogRoot = null;
 
   function mountBlog() {
-    const ds = blogDs();
-    const sec = blogSections();
-    const bot = blogBottom();
-    const ready =
+    var ds = blogDs();
+    var sec = blogSections();
+    var bot = blogBottom();
+    var ready =
       ds.NavBar && ds.Icon && ds.Footer &&
       bot.FooterWatermark && bot.FOOTER_COLS &&
-      sec.BlogHero && sec.BlogListing && sec.BlogNewsletter;
+      sec.BlogHero && sec.BlogListing;
 
     if (!ready) return void setTimeout(mountBlog, 30);
 

@@ -7660,7 +7660,23 @@ button.adm-usr-btn-dangersolid:disabled { opacity: .4; cursor: not-allowed; poin
   cursor: pointer; padding: 0; font-weight: 500;
 }
 .adm-blog-add-cat-link:hover { text-decoration: underline; }
-.adm-blog-add-cat { display: flex; gap: 6px; margin-top: 8px; }
+.adm-blog-cat-mgr { margin-top: 10px; }
+.adm-blog-cat-list {
+  display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px;
+}
+.adm-blog-cat-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px; border-radius: 6px; font-size: 13px; color: var(--adm-t-hi);
+  background: rgba(28,12,3,0.50);
+}
+.adm-blog-cat-row:hover { background: rgba(28,12,3,0.70); }
+.adm-blog-cat-rm {
+  background: none; border: none; color: var(--adm-t-low); cursor: pointer;
+  padding: 2px; display: flex; align-items: center; border-radius: 4px;
+  transition: color 150ms, background 150ms;
+}
+.adm-blog-cat-rm:hover { color: #F87171; background: rgba(248,113,113,0.1); }
+.adm-blog-add-cat { display: flex; gap: 6px; }
 .adm-blog-add-cat input { flex: 1; }
 
 .adm-blog-seo-toggle {

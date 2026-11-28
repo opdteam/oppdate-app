@@ -7655,6 +7655,14 @@ button.adm-usr-btn-dangersolid:disabled { opacity: .4; cursor: not-allowed; poin
 .adm-blog-tag-inp { background: none; border: none; outline: none; color: var(--adm-t-hi); font-size: 12px; min-width: 60px; flex: 1; }
 .adm-blog-tag-inp::placeholder { color: var(--adm-t-low); }
 
+.adm-blog-add-cat-link {
+  background: none; border: none; color: var(--adm-primary-hi); font-size: 12px;
+  cursor: pointer; padding: 0; font-weight: 500;
+}
+.adm-blog-add-cat-link:hover { text-decoration: underline; }
+.adm-blog-add-cat { display: flex; gap: 6px; margin-top: 8px; }
+.adm-blog-add-cat input { flex: 1; }
+
 .adm-blog-seo-toggle {
   display: flex; align-items: center; justify-content: space-between; width: 100%;
   background: none; border: none; color: var(--adm-t-mid); font-size: 13px;

@@ -231,6 +231,9 @@ function PostEditor({ post, categories, onBack }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const imgInputRef = useRef<HTMLInputElement>(null)
+  const [newCatName, setNewCatName] = useState('')
+  const [addingCat, setAddingCat] = useState(false)
+  const [showAddCat, setShowAddCat] = useState(false)
 
   // Find current category id from name
   useEffect(() => {
@@ -254,6 +257,23 @@ function PostEditor({ post, categories, onBack }: {
       },
     },
   })
+
+  async function createCategory() {
+    const name = newCatName.trim()
+    if (!name) return
+    setAddingCat(true)
+    try {
+      const res = await api.post<{ data: Category }>('/api/v1/blog/admin/categories', { name })
+      qc.invalidateQueries({ queryKey: ['admin-blog-categories'] })
+      setCategoryId(res.data.data.id)
+      setNewCatName('')
+      setShowAddCat(false)
+    } catch {
+      setError('Failed to create category.')
+    } finally {
+      setAddingCat(false)
+    }
+  }
 
   async function uploadCover(file: File) {
     const fd = new FormData()
@@ -367,7 +387,12 @@ function PostEditor({ post, categories, onBack }: {
 
         <div className="adm-blog-editor-side">
           <div className="adm-blog-side-section">
-            <label className="adm-blog-side-label">Category</label>
+            <div className="adm-blog-side-sublabel">
+              <span className="adm-blog-side-label" style={{ margin: 0 }}>Category</span>
+              <button type="button" className="adm-blog-add-cat-link" onClick={() => setShowAddCat(!showAddCat)}>
+                {showAddCat ? 'Cancel' : '+ Add'}
+              </button>
+            </div>
             <select
               className="adm-blog-sel"
               value={categoryId}
@@ -376,6 +401,27 @@ function PostEditor({ post, categories, onBack }: {
               <option value="">Uncategorized</option>
               {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
+            {showAddCat && (
+              <div className="adm-blog-add-cat">
+                <input
+                  className="adm-blog-inp"
+                  placeholder="Category name..."
+                  value={newCatName}
+                  onChange={e => setNewCatName(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); createCategory() } }}
+                />
+                <button
+                  type="button"
+                  className="adm-btn adm-blog-btn-pub"
+                  style={{ padding: '6px 12px', fontSize: 12 }}
+                  onClick={createCategory}
+                  disabled={!newCatName.trim() || addingCat}
+                >
+                  {addingCat ? <RotateCw size={12} className="adm-spin" /> : <Plus size={12} />}
+                  Add
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="adm-blog-side-section">

@@ -61,6 +61,14 @@ const createOpportunitySchema = z.object({
   institutionCode: z.string().max(3).nullable().optional(),
 })
 
+function makeAnthropicClient(apiKey: string): Anthropic {
+  const workspaceId = process.env.ANTHROPIC_WORKSPACE_ID
+  return new Anthropic({
+    apiKey,
+    ...(workspaceId ? { defaultHeaders: { 'anthropic-workspace-id': workspaceId } } : {}),
+  })
+}
+
 async function generateDescription(oppId: string, title: string, institution: string, country: string) {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) return
@@ -71,7 +79,7 @@ async function generateDescription(oppId: string, title: string, institution: st
       ? webResults.map((r, i) => `[${i + 1}] ${r.title} (${r.url})\n${r.content.slice(0, 500)}`).join('\n\n')
       : ''
 
-    const anthropic = new Anthropic({ apiKey })
+    const anthropic = makeAnthropicClient(apiKey)
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 20_000)
 
@@ -460,7 +468,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
 
       // Use Claude to extract structured opportunity data
       try {
-        const anthropic = new Anthropic({ apiKey })
+        const anthropic = makeAnthropicClient(apiKey)
         const abortCtl = new AbortController()
         const timeout = setTimeout(() => abortCtl.abort(), 30_000)
 

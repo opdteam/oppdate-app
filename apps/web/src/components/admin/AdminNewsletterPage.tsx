@@ -326,12 +326,13 @@ function SubscribersView({ onImport }: { onImport: () => void }) {
 }
 
 // Compose view
-function ComposeView({ editionId, onBack, onSent }: {
+function ComposeView({ editionId: initialEditionId, onBack, onSent }: {
   editionId: string | null
   onBack: () => void
   onSent: () => void
 }) {
   const qc = useQueryClient()
+  const [editionId, setEditionId] = useState(initialEditionId)
   const [subject, setSubject] = useState('')
   const [preheader, setPreheader] = useState('')
   const [saving, setSaving] = useState(false)
@@ -393,11 +394,12 @@ function ComposeView({ editionId, onBack, onSent }: {
           bodyHtml: body || null,
         })
       } else {
-        await api.post('/api/v1/newsletter/admin/editions', {
+        const res = await api.post<{ data: { id: string } }>('/api/v1/newsletter/admin/editions', {
           subject: subject.trim(),
           preheaderText: preheader.trim() || null,
           bodyHtml: body || null,
         })
+        setEditionId(res.data.data.id)
       }
       qc.invalidateQueries({ queryKey: ['admin-newsletter-editions'] })
       onBack()
@@ -457,11 +459,26 @@ function ComposeView({ editionId, onBack, onSent }: {
 
   async function sendPreview() {
     if (!previewEmail.trim()) return
+    if (!subject.trim()) { setError('Subject is required.'); return }
+    setError('')
     try {
-      const id = editionId
+      let id = editionId
+      const body = editor?.getHTML() || ''
       if (!id) {
-        setError('Save the edition first before sending a preview.')
-        return
+        const res = await api.post<{ data: { id: string } }>('/api/v1/newsletter/admin/editions', {
+          subject: subject.trim(),
+          preheaderText: preheader.trim() || null,
+          bodyHtml: body || null,
+        })
+        id = res.data.data.id
+        setEditionId(id)
+        qc.invalidateQueries({ queryKey: ['admin-newsletter-editions'] })
+      } else {
+        await api.patch(`/api/v1/newsletter/admin/editions/${id}`, {
+          subject: subject.trim(),
+          preheaderText: preheader.trim() || null,
+          bodyHtml: body || null,
+        })
       }
       await api.post(`/api/v1/newsletter/admin/editions/${id}/preview`, { email: previewEmail.trim() })
       setPreviewSent(true)

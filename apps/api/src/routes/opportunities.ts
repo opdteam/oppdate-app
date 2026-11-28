@@ -444,6 +444,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
           .trim()
           .slice(0, 12000)
       } catch (err) {
+        console.log('url fetch failed: ' + (err instanceof Error ? err.message : String(err)))
         // If direct fetch fails, try Tavily as fallback for page content
         const tavilyResults = await tavilySearch(url, 6)
         if (tavilyResults.length > 0) {
@@ -513,8 +514,9 @@ Rules:
 
         return ok(reply, { extracted, sourceUrl: url })
       } catch (err) {
-        console.log('url extraction failed: ' + (err instanceof Error ? err.message : String(err)))
-        return badRequest(reply, 'AI extraction failed. Please try again.')
+        const msg = err instanceof Error ? err.message : String(err)
+        console.log('url extraction failed: ' + msg)
+        return badRequest(reply, 'AI extraction failed: ' + msg)
       }
     }
   )

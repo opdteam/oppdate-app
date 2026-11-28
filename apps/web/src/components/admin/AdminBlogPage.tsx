@@ -79,7 +79,7 @@ function StatusBadge({ status }: { status: PostStatus }) {
 }
 
 // TipTap toolbar
-function EditorToolbar({ editor }: { editor: ReturnType<typeof useEditor> }) {
+function EditorToolbar({ editor, onImageUpload }: { editor: ReturnType<typeof useEditor>; onImageUpload: () => void }) {
   if (!editor) return null
 
   const btn = (active: boolean, onClick: () => void, label: string, children: React.ReactNode) => (
@@ -114,10 +114,7 @@ function EditorToolbar({ editor }: { editor: ReturnType<typeof useEditor> }) {
       {btn(editor.isActive('blockquote'), () => editor.chain().focus().toggleBlockquote().run(), 'Blockquote', <span style={{ fontSize: 14 }}>&ldquo;</span>)}
       {btn(editor.isActive('codeBlock'), () => editor.chain().focus().toggleCodeBlock().run(), 'Code', <code style={{ fontSize: 11 }}>&lt;/&gt;</code>)}
       <span className="adm-blog-tdiv" />
-      {btn(false, () => {
-        const url = prompt('Enter image URL:')
-        if (url) editor.chain().focus().setImage({ src: url }).run()
-      }, 'Image', <ImageIcon size={14} />)}
+      {btn(false, onImageUpload, 'Image', <ImageIcon size={14} />)}
       {btn(false, () => editor.chain().focus().setHorizontalRule().run(), 'Divider', <span style={{ fontSize: 11 }}>---</span>)}
     </div>
   )
@@ -233,6 +230,7 @@ function PostEditor({ post, categories, onBack }: {
   const [seoOpen, setSeoOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const imgInputRef = useRef<HTMLInputElement>(null)
 
   // Find current category id from name
   useEffect(() => {
@@ -244,7 +242,7 @@ function PostEditor({ post, categories, onBack }: {
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ link: false }),
       TiptapImage,
       TiptapLink.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: 'Start writing your post...' }),
@@ -267,6 +265,22 @@ function PostEditor({ post, categories, onBack }: {
       setCoverUrl(res.data.data.url)
     } catch {
       setError('Failed to upload cover image.')
+    }
+  }
+
+  async function handleInlineImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !editor) return
+    e.target.value = ''
+    const fd = new FormData()
+    fd.append('file', file)
+    try {
+      const res = await api.post<{ data: { url: string } }>('/api/v1/blog/admin/upload-cover', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      editor.chain().focus().setImage({ src: res.data.data.url }).run()
+    } catch {
+      setError('Failed to upload image.')
     }
   }
 
@@ -338,7 +352,14 @@ function PostEditor({ post, categories, onBack }: {
             onRemove={() => setCoverUrl('')}
           />
 
-          <EditorToolbar editor={editor} />
+          <input
+            ref={imgInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: 'none' }}
+            onChange={handleInlineImage}
+          />
+          <EditorToolbar editor={editor} onImageUpload={() => imgInputRef.current?.click()} />
           <div className="adm-blog-editor-wrap">
             <EditorContent editor={editor} />
           </div>
@@ -484,17 +505,24 @@ export function AdminBlogPage() {
   const [view, setView] = useState<View>('grid')
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [editId, setEditId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
-  const { data: postsData, isLoading: postsLoading } = useQuery({
-    queryKey: ['admin-blog-posts', filter, search],
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const { data: postsData, isLoading: postsLoading, isFetching } = useQuery({
+    queryKey: ['admin-blog-posts', filter, debouncedSearch],
     queryFn: () => {
       const params: Record<string, string> = { limit: '100' }
       if (filter !== 'all') params.status = filter
-      if (search) params.search = search
+      if (debouncedSearch) params.search = debouncedSearch
       return api.get('/api/v1/blog/admin/all', { params }).then(r => r.data)
     },
+    placeholderData: (prev: unknown) => prev,
   })
 
   const { data: catsData } = useQuery({
@@ -513,7 +541,7 @@ export function AdminBlogPage() {
     },
   })
 
-  if (postsLoading) return <BlogSkeleton />
+  if (postsLoading && !postsData) return <BlogSkeleton />
 
   if (view === 'editor') {
     const editPost = editId ? posts.find(p => p.id === editId) || null : null
@@ -557,7 +585,7 @@ export function AdminBlogPage() {
             ))}
           </div>
           <div className="adm-blog-search">
-            <Search size={15} />
+            {isFetching && search ? <RotateCw size={15} className="adm-spin" /> : <Search size={15} />}
             <input
               placeholder="Search posts..."
               value={search}

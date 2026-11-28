@@ -168,19 +168,26 @@ function DashboardView({ stats, editions, onComposeNew, onViewEdition }: {
 function SubscribersView({ onImport }: { onImport: () => void }) {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<SubStatus | ''>('')
   const [importOpen, setImportOpen] = useState(false)
   const [importText, setImportText] = useState('')
   const [importResult, setImportResult] = useState<{ imported: number; skipped: number } | null>(null)
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin-newsletter-subscribers', search, statusFilter],
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 400)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ['admin-newsletter-subscribers', debouncedSearch, statusFilter],
     queryFn: () => {
       const params: Record<string, string> = { limit: '100' }
-      if (search) params.search = search
+      if (debouncedSearch) params.search = debouncedSearch
       if (statusFilter) params.status = statusFilter
       return api.get('/api/v1/newsletter/admin/subscribers', { params }).then(r => r.data)
     },
+    placeholderData: (prev: unknown) => prev,
   })
 
   const subscribers: Subscriber[] = data?.data ?? []
@@ -215,7 +222,7 @@ function SubscribersView({ onImport }: { onImport: () => void }) {
 
       <div className="adm-news-subs-controls">
         <div className="adm-news-search">
-          <Search size={15} />
+          {isFetching && search ? <RotateCw size={15} className="adm-spin" /> : <Search size={15} />}
           <input placeholder="Search subscribers..." value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="adm-news-sel" value={statusFilter} onChange={e => setStatusFilter(e.target.value as SubStatus | '')}>
@@ -352,7 +359,7 @@ function ComposeView({ editionId, onBack, onSent }: {
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ link: false }),
       TiptapLink.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: 'Write your newsletter content...' }),
     ],

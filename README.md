@@ -32,7 +32,7 @@ oppdate/
 ## Build Status
 
 <!-- oppdate:build-status:start -->
-_Last updated: 2026-11-21_
+_Last updated: 2026-11-28_
 
 | Feature | Status | Notes |
 |---|---|---|
@@ -48,6 +48,9 @@ _Last updated: 2026-11-21_
 | adminPanel | done | All wireable screens done. Avatar Presets module added at /admin/avatars (manager_admin+): upload images to R2 under avatars/presets/, label, delete with confirm dialog. DB migration 0014_avatar_presets applied. Public GET /api/v1/auth/avatar-presets endpoint added. ProfileSettingsPage preset tab now fetches from API instead of hardcoded placeholder array. Landing nav right-side filter links fixed via React.createElement interception (GROUP_LINK_HREFS map). Mentorship automated first message on payment confirmation wired. |
 | advertisingSpaces | done | Public GET /api/v1/admin/ads/public?zone= endpoint added (no auth). AdBanner component fetches active placement and renders Google AdSense or image/link ad based on config. Inserted into ListingsPage (listings_feed zone, after GuideCTA) and DashboardPage (dashboard zone, below SavedSection). Admin can toggle placements and set config via the Advertising tab in Settings. |
 | onboardingTooltips | done | Full onboarding wizard at /onboarding: welcome screen with word-by-word animation, Step 1 (role tiles), Step 2 (interest multi-select), Step 3 (country/nationality fields), Step 4 (goal tiles), personalising loader, then redirect to /dashboard. New users routed here from register page and Google OAuth (isNew flag). Preferences persisted server-side via PATCH /auth/me. |
+| blogSystem | done | Public blog at /blog and /blog/[slug] with static HTML + Babel JSX. Admin blog management with TipTap editor, category CRUD, cover image upload to R2, SEO fields. Dual card layout (with/without cover). Reading progress bar, share bar, related posts. Server-side OG meta injection. |
+| newsletterSystem | done | Newsletter subscribe/unsubscribe with token-based unsubscribe. Admin edition composer with TipTap, preview email, send to all subscribers via BullMQ batch job. Open tracking pixel. Subscriber management with bulk import. Editorial email template separate from transactional. Footer form wired to subscribe API. |
+| urlAutoFill | done | POST /opportunities/extract-from-url: admin pastes opportunity URL, backend fetches page HTML with browser-like headers, strips to text, sends to Claude Haiku for structured JSON extraction. Populates form fields (title, institution, type, summary, about, eligibility, benefits, deadline, tags). Tavily fallback if direct fetch fails. |
 <!-- oppdate:build-status:end -->
 
 ## Phase 2 Features
@@ -548,103 +551,108 @@ Added `/legal/terms` and `/legal/privacy` as Next.js App Router pages.
 
 ---
 
-## Admin RBAC and Module Permissions
+## Blog & Newsletter
 
-All changes in this section were applied on 2026-11-27.
+All changes in this section were applied on 2026-11-28.
 
-### Module permissions
+### Database
 
-Staff admin accounts now have per-module access control. A `permissions` JSONB column on the `users` table stores an array of module names. Available modules: `applications`, `consultations`, `mentorships`, `ebooks`, `opportunities`, `messages`.
+**Migration 0026_blog_newsletter.sql** adds:
 
-- **staff_admin**: only sees nav items and can only hit API endpoints for modules listed in their `permissions` array.
-- **manager_admin** and **super_admin**: bypass all module checks (full access).
+New enums: `blog_post_status` (draft/published/archived), `newsletter_edition_status` (draft/scheduled/sending/sent/failed), `subscriber_status` (active/unsubscribed/bounced).
 
-### Middleware
+New tables: `blog_categories`, `blog_posts`, `newsletter_subscribers`, `newsletter_editions`, `newsletter_send_log`.
 
-`requireModule(module)` replaces `requireRole(...)` on all module-scoped admin endpoints. It checks:
-1. User is an admin role
-2. If `staff_admin`, the module is in their `permissions` array
-3. Manager and super admin pass through
+### Blog
 
-### Staff application scoping
+Public blog at `/blog` and `/blog/[slug]`. Static HTML + Babel JSX (same pattern as landing, company, pricing pages). Design system components via `window.OppDateDesignSystem_4aa598`.
 
-Staff admins on the applications module only see applications assigned to them (`assignedTo = admin.id`). Stage count badges are also scoped.
+**Public pages:**
+- Blog listing (`/blog`): hero, category filter pills, post card grid (3-col desktop, 1-col mobile), load-more pagination, newsletter CTA
+- Blog post detail (`/blog/[slug]`): optional cover image with gradient fade, reading progress bar, prose typography (`.blog-prose`), share bar, related posts grid
+- SEO: `route.ts` injects OG meta tags (title, description, image) server-side before serving HTML
 
-### Frontend
+**Post cards** support dual layout: with cover image (16:9 rounded top) or without (accent strip, slightly larger title weight). Both share grid dimensions.
 
-- Admin sidebar filters nav items by permissions for `staff_admin`
-- Admin login stores `permissions` in localStorage and includes it in JWT
-- Admin users page: `ModuleChips` component for viewing/editing permissions inline, permissions checkboxes in invite modal
+**Admin blog page** (`/admin/blog`): grid view with status filter tabs, TipTap rich text editor for content (outputs HTML), optional cover image upload to R2, category CRUD with drag-reorder, tag input, SEO section (metaTitle/metaDescription with character counters), status toggle.
 
-### Mentorship staff assignment
+### Newsletter
 
-"Assign Mentor" now assigns team members (staff/manager/super admin) instead of mentor profiles. The modal fetches from `/admin/team-members` and shows a selectable list. The `mentorships` table has a new `assigned_to` column.
+**Public endpoints:**
+- `POST /api/v1/newsletter/subscribe` -- idempotent, re-activates if previously unsubscribed
+- `GET /api/v1/newsletter/unsubscribe?token=X` -- HTML confirmation page
+- `GET /api/v1/newsletter/track/:editionId/:subscriberId.png` -- open tracking pixel
 
-### Withdrawal emails
+Footer newsletter form (`NewsletterFormBadged` in `landing-button.jsx`) wired to subscribe endpoint with loading/success/error states.
 
-Pre-payment and post-payment withdrawal notification emails added. Wired into the withdraw handler in `applications.ts`.
+**Admin newsletter page** (`/admin/newsletter`): dashboard with subscriber stats, edition composer with TipTap editor, "Import from blog post" button, preview email, send to all active subscribers with confirmation modal, per-edition delivery stats and open tracking.
 
-### Consultation slot schedule
+**Newsletter email template** (`newsletterEditionEmail` in `utils/email.ts`): separate editorial layout from transactional emails. Dark header with wordmark, multi-section white card body, optional featured blog post card, social links footer, `List-Unsubscribe` header, tracking pixel.
 
-Replaced the manual per-day, per-time slot picker with a schedule-based system:
+**Send job** (BullMQ): loads edition, queries active subscribers, batches 50 at a time onto emailQueue, updates edition status.
 
-- **Schedule config**: Set available days (Mon-Sat default), start/end time (12:00-18:00 default), and interval per session
-- **Bulk generation**: Pick a date range and generate all slots automatically. Deduplicates against existing slots
-- **One-off additions**: Calendar view still supports adding individual slots for exceptions
-- **Slot review**: Collapsible list of all scheduled slots with inline delete
+### Blog API routes (`/api/v1/blog`)
 
-New API endpoint: `POST /admin/consultation-sessions/:id/generate-slots` accepts `{ from, to, days, startTime, endTime, slotInterval }` and bulk-inserts up to 2000 slots.
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/` | None | Published posts, paginated, filter by category/tag |
+| GET | `/categories` | None | Categories with post count |
+| GET | `/:slug` | None | Single post, increments viewCount |
+| GET | `/admin/all` | admin | All posts (any status) |
+| GET | `/admin/:id` | admin | Full post detail for editor |
+| POST | `/admin` | admin | Create post |
+| PATCH | `/admin/:id` | admin | Update post |
+| DELETE | `/admin/:id` | super_admin | Delete post |
+| POST | `/admin/upload-cover` | admin | Upload cover image to R2 |
+| POST/PATCH/DELETE | `/admin/categories` | admin | Category CRUD |
 
-### Database migration 0027
+### Newsletter API routes (`/api/v1/newsletter`)
 
-`0027_rbac_permissions_mentorship_assign.sql` adds:
-- `users.permissions` (JSONB, default `[]`)
-- `mentorships.assigned_to` (UUID FK to users, ON DELETE SET NULL)
-- `consultation_sessions.schedule` (JSONB)
-
-### New and changed API endpoints
-
-| Method | Path | Description |
-|---|---|---|
-| PATCH | /admin/users/:id/permissions | Update staff admin module permissions |
-| POST | /admin/consultation-sessions/:id/generate-slots | Bulk generate slots from schedule template |
-
-### Files changed
-
-| File | Change |
-|---|---|
-| `apps/api/src/db/schema/index.ts` | Added `permissions` on users, `assignedTo` on mentorships, `schedule` on consultationSessions |
-| `apps/api/src/middleware/auth.ts` | Added `requireModule()` middleware |
-| `apps/api/src/routes/admin.ts` | Module permissions endpoints, staff scoping, mentorship assignee join, slot generation |
-| `apps/api/src/routes/applications.ts` | Withdrawal email wiring |
-| `apps/api/src/utils/email.ts` | `withdrawalPrePaymentEmail()` and `withdrawalPostPaymentEmail()` templates |
-| `apps/web/src/components/admin/AdminAuthPage.tsx` | Store permissions on login |
-| `apps/web/src/components/admin/AdminLayout.tsx` | Nav filtering by module permissions |
-| `apps/web/src/components/admin/AdminUsersPage.tsx` | ModuleChips, permissions editor, invite modal permissions |
-| `apps/web/src/components/admin/AdminMentorshipPage.tsx` | Team member assignment modal, assignee display |
-| `apps/web/src/components/admin/AdminConsultationsPage.tsx` | ScheduleEditor replaces SlotsManager |
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/subscribe` | None | Subscribe email |
+| GET | `/unsubscribe` | None | Unsubscribe via token |
+| GET | `/track/:editionId/:subscriberId.png` | None | Open tracking |
+| GET | `/admin/subscribers` | admin | List subscribers |
+| POST | `/admin/subscribers/import` | admin | Bulk import |
+| DELETE | `/admin/subscribers/:id` | admin | Remove subscriber |
+| GET | `/admin/editions` | admin | List editions with stats |
+| POST | `/admin/editions` | admin | Create edition |
+| PATCH | `/admin/editions/:id` | admin | Update draft edition |
+| POST | `/admin/editions/:id/send` | admin | Send newsletter |
+| POST | `/admin/editions/:id/preview` | admin | Send preview to one email |
+| POST | `/admin/editions/from-post/:postId` | admin | Convert blog post to newsletter |
 
 ---
 
-## Client Fixes (2026-11-27)
+## URL Auto-fill Extraction
 
-### Compliance category automated message
+Added on 2026-11-28. Allows admins to paste an opportunity webpage URL and have AI extract structured listing details into the create form.
 
-The automated first message sent after payment confirmation now branches based on the opportunity's `complianceCategory`:
-- **Category A**: "we handle the full submission on your behalf"
-- **Category B**: "we'll prepare all your documents and guide you through the final submission steps"
+### How it works
 
-Previously, all applications received the Category A message regardless of compliance category.
+1. Admin pastes a URL into the auto-fill bar at the top of the "New listing" form
+2. `POST /api/v1/opportunities/extract-from-url` fetches the page with browser-like headers
+3. HTML is stripped to readable text (scripts, styles, nav, footer removed), truncated to 12K chars
+4. If direct fetch fails (bot protection), falls back to Tavily search results for that URL
+5. Text is sent to Claude Haiku with a structured prompt requesting JSON output matching opportunity schema fields
+6. Frontend populates form fields: title, institution, country, type, summary, about (HTML), whoItsFor (HTML), whatIsOffered (HTML), deadline, tags, sourceUrl
 
-### TikTok social platform
+### API endpoint
 
-Added TikTok as a social media option in admin settings and footer rendering:
-- Admin settings: custom TikTok SVG icon (lucide-react does not include one), added to `SOCIAL_PLATFORMS` array
-- Footer: `tiktok` added to `SLUG_MAP` in `footer-socials.js`, renders via SimpleIcons CDN
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/opportunities/extract-from-url` | staff_admin+ | Extract opportunity details from a webpage URL |
 
-### Team member name display fix
+Request: `{ url: string }`
+Response: `{ extracted: { title?, institution?, country?, type?, summary?, about?, whoItsFor?, whatIsOffered?, deadline?, tags?, awardValueUsd? }, sourceUrl: string }`
 
-The mentor assignment modal now handles null names gracefully. Staff members who have not set a display name show their email address instead, with initials derived from the email prefix.
+### Notes
+
+- Uses `makeAnthropicClient()` with `ANTHROPIC_WORKSPACE_ID` header (same pattern as `ai.ts`)
+- Haiku model for speed/cost -- extraction is structured and doesn't need larger models
+- Only shown on new listings (not when editing existing)
+- Graceful degradation: if the page can't be fetched and Tavily returns nothing, shows an error
 
 ---
 
@@ -780,8 +788,23 @@ All endpoints are prefixed with `/api/v1`
 | POST   | /admin/payments/:id/refund              | Mark a payment as refunded                                                   |
 | GET    | /admin/team-members                     | List team members for assignee picker                                        |
 | PATCH  | /admin/applications/:id/assign          | Assign application to a team member                                          |
-| PATCH  | /admin/users/:id/permissions            | Update staff admin module permissions                                        |
-| POST   | /admin/consultation-sessions/:id/generate-slots | Bulk generate slots from schedule template                            |
+| POST   | /opportunities/extract-from-url         | Extract opportunity details from a webpage URL (admin)                       |
+| GET    | /blog                                   | List published blog posts (paginated, filter by category/tag)                |
+| GET    | /blog/categories                        | List blog categories with post count                                         |
+| GET    | /blog/:slug                             | Single blog post (increments viewCount)                                      |
+| GET    | /blog/admin/all                         | All blog posts any status (admin)                                            |
+| GET    | /blog/admin/:id                         | Full blog post detail for editor (admin)                                     |
+| POST   | /blog/admin                             | Create blog post (admin)                                                     |
+| PATCH  | /blog/admin/:id                         | Update blog post (admin)                                                     |
+| DELETE | /blog/admin/:id                         | Delete blog post (super_admin)                                               |
+| POST   | /blog/admin/upload-cover                | Upload blog cover image to R2 (admin)                                        |
+| POST   | /newsletter/subscribe                   | Subscribe email (public, idempotent)                                         |
+| GET    | /newsletter/unsubscribe                 | Unsubscribe via token                                                        |
+| GET    | /newsletter/admin/subscribers           | List newsletter subscribers (admin)                                          |
+| GET    | /newsletter/admin/editions              | List newsletter editions with stats (admin)                                  |
+| POST   | /newsletter/admin/editions              | Create newsletter edition (admin)                                            |
+| POST   | /newsletter/admin/editions/:id/send     | Send newsletter to all active subscribers (admin)                            |
+| POST   | /newsletter/admin/editions/:id/preview  | Send preview to one email (admin)                                            |
 
 ## Environment Variables
 

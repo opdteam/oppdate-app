@@ -143,6 +143,40 @@
   .r-listings-header h1 {
     font-size: 20px !important;
   }
+
+  /* Opportunity card mobile clamping */
+  .r-opp-card {
+    padding: 18px !important;
+    border-radius: 14px !important;
+  }
+  .r-opp-title {
+    font-size: 17px !important;
+    margin-top: 6px !important;
+  }
+  .r-opp-tagline {
+    font-size: 13px !important;
+    margin-top: 3px !important;
+  }
+  .r-opp-meta {
+    margin-top: 8px !important;
+  }
+  .r-opp-meta span {
+    font-size: 12px !important;
+  }
+  .r-opp-tags {
+    gap: 4px !important;
+    margin-top: 6px !important;
+  }
+  .r-opp-tag {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+  }
+  .r-opp-bottom {
+    margin-top: 10px !important;
+  }
+  .r-opp-bottom span {
+    font-size: 12px !important;
+  }
 }
 
 /* ============================================================

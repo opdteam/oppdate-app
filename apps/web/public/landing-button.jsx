@@ -64,7 +64,7 @@
 
   const BaseNewsletter = NS.NewsletterForm;
 
-  const API_BASE = window.__API_URL || (window.location.hostname === "localhost" ? "http://localhost:4000" : "");
+  const API_BASE = window.__apiBase || (window.location.hostname === "localhost" ? "http://localhost:4000" : "");
 
   function NewsletterFormBadged({
     placeholder = "Your email address",

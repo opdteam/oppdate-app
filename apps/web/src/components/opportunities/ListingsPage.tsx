@@ -266,6 +266,7 @@ function OpportunityCard({
 
   return (
     <article
+      className="r-opp-card"
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => { setHover(false); setPressed(false) }}
@@ -320,20 +321,20 @@ function OpportunityCard({
       </div>
 
       {/* Row 2: title */}
-      <h3 style={{
+      <h3 className="r-opp-title" style={{
         margin: '10px 0 0', fontFamily: 'var(--font-serif)', fontWeight: 700, fontSize: 22,
         lineHeight: 1.3, color: INK,
         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
       }}>{data.title}</h3>
 
       {/* Row 2b: tagline */}
-      <p style={{
+      <p className="r-opp-tagline" style={{
         margin: '5px 0 0', fontFamily: 'var(--font-sans)', fontSize: 16, lineHeight: 1.4, color: '#7C6657',
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       }}>{data.tagline}</p>
 
       {/* Row 3: country + type + eligibility */}
-      <div style={{ marginTop: 10 }}>
+      <div className="r-opp-meta" style={{ marginTop: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-sans)', fontSize: 14, color: TEXT_SEC }}>
             <FlagIcon flag={data.flag} />{data.country}
@@ -354,9 +355,9 @@ function OpportunityCard({
         const displayTags = data.tags.filter(t => !FUND_TAGS.includes(t))
         if (displayTags.length === 0) return null
         return (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          <div className="r-opp-tags" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
             {displayTags.slice(0, 3).map(t => (
-              <span key={t} style={{
+              <span key={t} className="r-opp-tag" style={{
                 display: 'inline-flex', alignItems: 'center',
                 fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, lineHeight: 1,
                 padding: '3px 10px', borderRadius: 999,
@@ -364,7 +365,7 @@ function OpportunityCard({
               }}>{t}</span>
             ))}
             {displayTags.length > 3 && (
-              <span style={{
+              <span className="r-opp-tag" style={{
                 display: 'inline-flex', alignItems: 'center',
                 fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, lineHeight: 1,
                 padding: '3px 10px', borderRadius: 999,
@@ -376,7 +377,7 @@ function OpportunityCard({
       })()}
 
       {/* Row 4: deadline + close date + award */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 }}>
+      <div className="r-opp-bottom" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{
             display: 'inline-flex', alignItems: 'center',

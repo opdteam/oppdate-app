@@ -393,6 +393,132 @@ export async function opportunityRoutes(server: FastifyInstance) {
     }
   )
 
+  // POST /api/v1/opportunities/extract-from-url -admin only
+  server.post(
+    '/extract-from-url',
+    { preHandler: [requireRole('staff_admin', 'manager_admin', 'super_admin')] },
+    async (request, reply) => {
+      const { url } = request.body as { url?: string }
+      if (!url || typeof url !== 'string') return badRequest(reply, 'URL is required.')
+
+      let parsed: URL
+      try { parsed = new URL(url) } catch { return badRequest(reply, 'Invalid URL.') }
+      if (!['http:', 'https:'].includes(parsed.protocol)) return badRequest(reply, 'URL must be http or https.')
+
+      const apiKey = process.env.ANTHROPIC_API_KEY
+      if (!apiKey) return badRequest(reply, 'AI extraction is not configured.')
+
+      // Fetch the page HTML with browser-like headers
+      let pageText = ''
+      try {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 15_000)
+        const res = await fetch(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+          signal: controller.signal,
+          redirect: 'follow',
+        })
+        clearTimeout(timeout)
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        const html = await res.text()
+
+        // Strip HTML to readable text
+        pageText = html
+          .replace(/<script[\s\S]*?<\/script>/gi, '')
+          .replace(/<style[\s\S]*?<\/style>/gi, '')
+          .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+          .replace(/<footer[\s\S]*?<\/footer>/gi, '')
+          .replace(/<header[\s\S]*?<\/header>/gi, '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&nbsp;/g, ' ')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 12000)
+      } catch (err) {
+        // If direct fetch fails, try Tavily as fallback for page content
+        const tavilyResults = await tavilySearch(url, 6)
+        if (tavilyResults.length > 0) {
+          pageText = tavilyResults.map(r => r.title + '\n' + r.content).join('\n\n').slice(0, 12000)
+        } else {
+          return badRequest(reply, 'Could not access the webpage. The site may be blocking automated access.')
+        }
+      }
+
+      if (pageText.length < 50) {
+        return badRequest(reply, 'Could not extract meaningful content from the page.')
+      }
+
+      // Use Claude to extract structured opportunity data
+      try {
+        const anthropic = new Anthropic({ apiKey })
+        const abortCtl = new AbortController()
+        const timeout = setTimeout(() => abortCtl.abort(), 30_000)
+
+        const response = await anthropic.messages.create({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 1500,
+          messages: [{ role: 'user', content: `Extract opportunity/program details from this webpage content and return a JSON object. Only include fields where you can find clear information -- omit fields you are not confident about.
+
+Source URL: ${url}
+
+Page content:
+${pageText}
+
+Return a JSON object with these fields (all optional):
+{
+  "title": "Program/opportunity name",
+  "institution": "Organisation or institution offering it",
+  "country": "Country where the institution is based",
+  "type": "One of: scholarship, fellowship, grant, internship, training_bootcamp, entry_level_job, volunteering, competition, relocation",
+  "summary": "2-3 sentence summary of the opportunity (max 280 chars)",
+  "about": "Detailed description of the program in HTML. Use <p>, <strong>, <ul>/<li> tags for structure. 2-4 paragraphs.",
+  "whoItsFor": "Who is eligible, in HTML. Use <p>, <ul>/<li> tags.",
+  "whatIsOffered": "Benefits and what participants receive, in HTML. Use <p>, <ul>/<li> tags.",
+  "deadline": "ISO 8601 date if found (YYYY-MM-DD), or null",
+  "tags": ["relevant", "tags", "for", "discovery"],
+  "awardValueUsd": null
+}
+
+Rules:
+- Return ONLY the JSON object, no markdown fences or explanation.
+- For "about", "whoItsFor", and "whatIsOffered", use clean semantic HTML.
+- For "summary", keep it under 280 characters, plain text only.
+- For "type", pick the closest match from the allowed values.
+- For "tags", include relevant terms like field of study, region, program type.
+- If "deadline" text says "rolling" or "ongoing", set it to null.
+- Do not fabricate details not present in the page content.` }],
+        }, { signal: abortCtl.signal as any })
+        clearTimeout(timeout)
+
+        const text = response.content.find(b => b.type === 'text')?.text?.trim()
+        if (!text) return badRequest(reply, 'AI did not return a response.')
+
+        // Parse the JSON response (handle potential markdown fences)
+        const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+        let extracted: Record<string, any>
+        try {
+          extracted = JSON.parse(cleaned)
+        } catch {
+          return badRequest(reply, 'AI returned an unparseable response. Try again.')
+        }
+
+        return ok(reply, { extracted, sourceUrl: url })
+      } catch (err) {
+        console.log('url extraction failed: ' + (err instanceof Error ? err.message : String(err)))
+        return badRequest(reply, 'AI extraction failed. Please try again.')
+      }
+    }
+  )
+
   // DELETE /api/v1/opportunities/:id -super admin only (hard delete)
   server.delete(
     '/:id',

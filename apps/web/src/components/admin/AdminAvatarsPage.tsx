@@ -235,6 +235,9 @@ export function AdminAvatarsPage() {
         <div style={{
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           padding: '64px 24px', gap: 20,
+          background: 'rgba(28,12,3,0.72)', backdropFilter: 'blur(16px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(16px) saturate(140%)',
+          border: '1px solid rgba(181,83,10,0.18)', borderRadius: 16,
         }}>
           {/* Placeholder circle grid */}
           <div style={{ display: 'flex', gap: 12, marginBottom: 4 }}>
@@ -243,21 +246,21 @@ export function AdminAvatarsPage() {
                 key={i}
                 style={{
                   width: size, height: size, borderRadius: '50%',
-                  background: i === 1 ? 'rgba(122,45,5,0.07)' : 'rgba(122,45,5,0.04)',
-                  border: '2px dashed rgba(122,45,5,0.14)',
+                  background: i === 1 ? 'rgba(181,83,10,0.10)' : 'rgba(181,83,10,0.06)',
+                  border: '2px dashed rgba(181,83,10,0.22)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   alignSelf: 'center',
                 }}
               >
-                <ImageIcon size={i === 1 ? 22 : 16} style={{ color: 'rgba(122,45,5,0.22)' }} />
+                <ImageIcon size={i === 1 ? 22 : 16} style={{ color: 'rgba(232,168,77,0.35)' }} />
               </div>
             ))}
           </div>
           <div style={{ textAlign: 'center' }}>
-            <p style={{ margin: '0 0 6px', fontFamily: 'var(--adm-font)', fontSize: 15, fontWeight: 600, color: 'var(--adm-ink)' }}>
+            <p style={{ margin: '0 0 6px', fontFamily: 'var(--adm-font)', fontSize: 15, fontWeight: 600, color: 'var(--adm-t-hi)' }}>
               No avatar presets yet
             </p>
-            <p style={{ margin: 0, fontFamily: 'var(--adm-font)', fontSize: 13, color: 'var(--adm-muted)', maxWidth: 280 }}>
+            <p style={{ margin: 0, fontFamily: 'var(--adm-font)', fontSize: 13, color: 'var(--adm-t-mid)', maxWidth: 280 }}>
               Upload illustrated avatars that users can pick from on their profile page.
             </p>
           </div>

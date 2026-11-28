@@ -1773,6 +1773,10 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
   const [docOptionsOpen, setDocOptionsOpen] = useState<Record<number, boolean>>({})
   const [aiGenLoading, setAiGenLoading] = useState(false)
   const [aiGenError, setAiGenError] = useState<string | null>(null)
+  const [extractUrl, setExtractUrl] = useState('')
+  const [extracting, setExtracting] = useState(false)
+  const [extractError, setExtractError] = useState<string | null>(null)
+  const [extractSuccess, setExtractSuccess] = useState(false)
   const [keptQuestions, setKeptQuestions] = useState<Set<string>>(new Set())
   const sectionRefs = useRef<Record<number, HTMLDivElement | null>>({})
 
@@ -1835,6 +1839,40 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
       setAiGenError(msg)
     } finally {
       setAiGenLoading(false)
+    }
+  }
+
+  const handleExtractFromUrl = async () => {
+    if (!extractUrl.trim()) return
+    setExtracting(true)
+    setExtractError(null)
+    setExtractSuccess(false)
+    try {
+      const res = await api.post<{ data: { extracted: Record<string, any>; sourceUrl: string } }>(
+        '/api/v1/opportunities/extract-from-url',
+        { url: extractUrl.trim() },
+      )
+      const d = res.data.data.extracted
+      if (d.title) update('title', d.title)
+      if (d.institution) update('inst', d.institution)
+      if (d.country) update('country', d.country)
+      if (d.type) update('type', d.type)
+      if (d.summary) update('summary', d.summary.slice(0, 280))
+      if (d.about) update('about', d.about)
+      if (d.whoItsFor) update('whoItIsFor', d.whoItsFor)
+      if (d.whatIsOffered) update('benefit', d.whatIsOffered)
+      if (d.tags && Array.isArray(d.tags)) update('customTags', d.tags)
+      if (d.deadline) {
+        const date = d.deadline.slice(0, 10)
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setDeadlineDate(date)
+      }
+      update('sourceUrl', res.data.data.sourceUrl)
+      setExtractSuccess(true)
+      setTimeout(() => setExtractSuccess(false), 4000)
+    } catch (err: any) {
+      setExtractError(err?.response?.data?.error || 'Extraction failed. Try again.')
+    } finally {
+      setExtracting(false)
     }
   }
 
@@ -1903,6 +1941,49 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
 
       <div className="adm-formwrap">
         <div className="adm-formmain enter">
+          {!editApiOpp && (
+            <div className="adm-extract-bar">
+              <div className="adm-extract-header">
+                <Sparkles size={15} />
+                <span>Auto-fill from URL</span>
+              </div>
+              <div className="adm-extract-desc">Paste an opportunity webpage link and AI will extract the details into the form.</div>
+              <div className="adm-extract-row">
+                <div className="adm-extract-input-wrap">
+                  <Link2 size={15} className="adm-extract-icon" />
+                  <input
+                    className="adm-extract-input"
+                    placeholder="https://example.com/scholarship-programme"
+                    value={extractUrl}
+                    onChange={e => { setExtractUrl(e.target.value); setExtractError(null) }}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleExtractFromUrl() } }}
+                    disabled={extracting}
+                  />
+                </div>
+                <button
+                  className="adm-btn adm-btn-primary adm-extract-btn"
+                  onClick={handleExtractFromUrl}
+                  disabled={!extractUrl.trim() || extracting}
+                >
+                  <Sparkles size={13} />
+                  {extracting ? 'Extracting...' : 'Extract'}
+                </button>
+              </div>
+              {extractError && (
+                <div className="adm-extract-error">
+                  <AlertTriangle size={13} />
+                  {extractError}
+                </div>
+              )}
+              {extractSuccess && (
+                <div className="adm-extract-success">
+                  <CheckCircle size={13} />
+                  Details extracted -- review the form below and edit as needed.
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Section 1: Basic */}
           <FormSection num="1" title="Basic information" collapsed={!!collapsed[1]} onToggle={() => toggleSection(1)}
             summary={isMobile ? sectionSummary[1] : undefined} onNext={isMobile ? () => jumpToSection(2) : undefined}

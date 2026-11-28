@@ -307,6 +307,41 @@ export async function blogRoutes(server: FastifyInstance) {
     return created(reply, post, 'Post created.')
   })
 
+  // GET /admin/:id -- single post with full content (for editor)
+  server.get('/admin/:id', { preHandler: [requireRole('staff_admin', 'manager_admin', 'super_admin')] }, async (request, reply) => {
+    const { id } = request.params as { id: string }
+
+    const [post] = await db
+      .select({
+        id: schema.blogPosts.id,
+        title: schema.blogPosts.title,
+        slug: schema.blogPosts.slug,
+        status: schema.blogPosts.status,
+        excerpt: schema.blogPosts.excerpt,
+        content: schema.blogPosts.content,
+        coverImageUrl: schema.blogPosts.coverImageUrl,
+        categoryId: schema.blogPosts.categoryId,
+        tags: schema.blogPosts.tags,
+        readingTimeMinutes: schema.blogPosts.readingTimeMinutes,
+        viewCount: schema.blogPosts.viewCount,
+        metaTitle: schema.blogPosts.metaTitle,
+        metaDescription: schema.blogPosts.metaDescription,
+        publishedAt: schema.blogPosts.publishedAt,
+        createdAt: schema.blogPosts.createdAt,
+        categoryName: schema.blogCategories.name,
+        categorySlug: schema.blogCategories.slug,
+        authorName: schema.users.name,
+      })
+      .from(schema.blogPosts)
+      .leftJoin(schema.blogCategories, eq(schema.blogPosts.categoryId, schema.blogCategories.id))
+      .leftJoin(schema.users, eq(schema.blogPosts.authorId, schema.users.id))
+      .where(eq(schema.blogPosts.id, id))
+      .limit(1)
+
+    if (!post) return notFound(reply, 'Post')
+    return ok(reply, post)
+  })
+
   // PATCH /admin/:id -- update post
   server.patch('/admin/:id', { preHandler: [requireRole('staff_admin', 'manager_admin', 'super_admin')] }, async (request, reply) => {
     const { id } = request.params as { id: string }

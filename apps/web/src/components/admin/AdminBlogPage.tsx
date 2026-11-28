@@ -28,11 +28,14 @@ interface Post {
   excerpt: string | null
   content: string | null
   coverImageUrl: string | null
+  categoryId: string | null
   categoryName: string | null
   categorySlug: string | null
   tags: string[]
   readingTimeMinutes: number
   viewCount: number
+  metaTitle: string | null
+  metaDescription: string | null
   publishedAt: string | null
   createdAt: string
   authorName: string | null
@@ -223,10 +226,18 @@ function PostEditor({ post, categories, onBack }: {
   const qc = useQueryClient()
   const isNew = !post
 
+  // Fetch full post (with content) when editing
+  const { data: fullPostData } = useQuery({
+    queryKey: ['admin-blog-post', post?.id],
+    queryFn: () => api.get<{ data: Post }>(`/api/v1/blog/admin/${post!.id}`).then(r => r.data.data),
+    enabled: !!post?.id,
+  })
+  const fullPost = fullPostData || post
+
   const [title, setTitle] = useState(post?.title || '')
   const [excerpt, setExcerpt] = useState(post?.excerpt || '')
   const [coverUrl, setCoverUrl] = useState(post?.coverImageUrl || '')
-  const [categoryId, setCategoryId] = useState('')
+  const [categoryId, setCategoryId] = useState(post?.categoryId || '')
   const [tags, setTags] = useState<string[]>((post?.tags || []) as string[])
   const [metaTitle, setMetaTitle] = useState('')
   const [metaDesc, setMetaDesc] = useState('')
@@ -238,13 +249,17 @@ function PostEditor({ post, categories, onBack }: {
   const [addingCat, setAddingCat] = useState(false)
   const [showCatMgr, setShowCatMgr] = useState(false)
 
-  // Find current category id from name
+  // Populate fields once full post data loads
   useEffect(() => {
-    if (post?.categoryName) {
-      const cat = categories.find(c => c.name === post.categoryName)
-      if (cat) setCategoryId(cat.id)
-    }
-  }, [post, categories])
+    if (!fullPostData) return
+    setTitle(fullPostData.title || '')
+    setExcerpt(fullPostData.excerpt || '')
+    setCoverUrl(fullPostData.coverImageUrl || '')
+    setTags((fullPostData.tags || []) as string[])
+    setMetaTitle(fullPostData.metaTitle || '')
+    setMetaDesc(fullPostData.metaDescription || '')
+    if (fullPostData.categoryId) setCategoryId(fullPostData.categoryId)
+  }, [fullPostData])
 
   const editor = useEditor({
     extensions: [
@@ -253,13 +268,20 @@ function PostEditor({ post, categories, onBack }: {
       TiptapLink.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: 'Start writing your post...' }),
     ],
-    content: post?.content || '',
+    content: '',
     editorProps: {
       attributes: {
         class: 'adm-blog-editor-content',
       },
     },
   })
+
+  // Load content into editor once fetched
+  useEffect(() => {
+    if (editor && fullPostData?.content) {
+      editor.commands.setContent(fullPostData.content)
+    }
+  }, [editor, fullPostData])
 
   async function createCategory() {
     const name = newCatName.trim()

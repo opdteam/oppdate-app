@@ -2506,7 +2506,11 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
                 <div className="adm-sl">OppDate Apply badge</div>
                 <div className="adm-sd">Shows a &ldquo;+ OppDate Apply&rdquo; pill on the listing card.</div>
               </div>
-              <Toggle on={form.vip} />
+              <Toggle on={form.vip} onToggle={() => {
+                const next = !form.vip
+                update('vip', next)
+                if (!next) update('cat', '')
+              }} />
             </div>
           </FormSection>
         </div>

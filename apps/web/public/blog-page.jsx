@@ -255,8 +255,15 @@
             </div>
           ) : posts.length === 0 ? (
             <div className="blog-empty">
-              <Icon name="book-open" size={48} style={{ opacity: 0.2, marginBottom: 16 }} />
-              <p>No posts yet. Check back soon.</p>
+              <div className="blog-empty-icon">
+                <Icon name="pen-line" size={32} style={{ color: 'var(--action)', opacity: 0.6 }} />
+              </div>
+              <h3>We're working on something</h3>
+              <p>Our first articles are on the way. In the meantime, explore opportunities waiting for you.</p>
+              <a href="/opportunities">
+                Browse opportunities
+                <Icon name="arrow-right" size={14} />
+              </a>
             </div>
           ) : (
             <>

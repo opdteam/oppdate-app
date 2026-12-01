@@ -106,8 +106,12 @@ div:has(>.oppdate-nav-center)>.om-nav-mark{position:absolute;left:50%;top:50%;tr
 
 /* ── Load more & empty ── */
 .blog-load-more{display:flex;justify-content:center;padding:40px 0 0}
-.blog-empty{text-align:center;padding:80px 24px;color:var(--text-muted);font-family:var(--font-sans);font-size:16px}
-.blog-empty p{margin:0}
+.blog-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:100px 24px 120px;text-align:center}
+.blog-empty-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(122,45,5,0.06);margin-bottom:28px}
+.blog-empty h3{font-family:var(--font-display);font-size:22px;font-weight:600;color:var(--text-heading);margin:0 0 10px}
+.blog-empty p{font-family:var(--font-sans);font-size:15px;color:var(--text-muted);margin:0 0 28px;max-width:360px;line-height:1.6}
+.blog-empty a{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-sans);font-size:14px;font-weight:600;color:var(--action);text-decoration:none;transition:gap 200ms var(--ease-out-soft)}
+.blog-empty a:hover{gap:12px}
 
 /* ── Skeleton ── */
 .blog-skeleton{background:linear-gradient(90deg,var(--line-subtle) 25%,var(--surface-card) 50%,var(--line-subtle) 75%);background-size:200% 100%;animation:blog-shimmer 1.5s ease infinite;border-radius:var(--radius-md)}

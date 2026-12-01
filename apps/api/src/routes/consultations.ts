@@ -18,18 +18,18 @@ export function computeSlots(schedule: Schedule, windowDays = 28): Date[] {
   const daysSet = new Set(schedule.days)
   const slots: Date[] = []
   const cursor = new Date()
-  cursor.setHours(0, 0, 0, 0)
+  cursor.setUTCHours(0, 0, 0, 0)
   const limit = new Date(cursor)
-  limit.setDate(limit.getDate() + windowDays)
+  limit.setUTCDate(limit.getUTCDate() + windowDays)
   while (cursor <= limit) {
-    if (daysSet.has(cursor.getDay())) {
+    if (daysSet.has(cursor.getUTCDay())) {
       for (let min = startMinutes; min < endMinutes; min += schedule.slotInterval) {
         const slot = new Date(cursor)
-        slot.setHours(Math.floor(min / 60), min % 60, 0, 0)
+        slot.setUTCHours(Math.floor(min / 60), min % 60, 0, 0)
         if (slot > now) slots.push(new Date(slot))
       }
     }
-    cursor.setDate(cursor.getDate() + 1)
+    cursor.setUTCDate(cursor.getUTCDate() + 1)
   }
   return slots
 }

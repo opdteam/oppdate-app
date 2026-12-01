@@ -61,17 +61,17 @@ interface BookingResult {
 
 function fmtTime(iso: string) {
   const d = new Date(iso)
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).toLowerCase()
 }
 
 function fmtDate(iso: string) {
   const d = new Date(iso)
-  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 function fmtDateShort(iso: string) {
   const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -441,7 +441,7 @@ function SlotsScreen({ session, mob, onBack, onContinue, backLabel }: {
         setSlots(data)
         if (data.length > 0) {
           const earliest = new Date(data.reduce((a, b) => a.startsAt < b.startsAt ? a : b).startsAt)
-          setMonth({ y: earliest.getFullYear(), m: earliest.getMonth() })
+          setMonth({ y: earliest.getUTCFullYear(), m: earliest.getUTCMonth() })
         }
       })
       .catch(() => setSlots([]))
@@ -468,9 +468,9 @@ function SlotsScreen({ session, mob, onBack, onContinue, backLabel }: {
   function isPast(d: number) { return new Date(isoKey(d)) < now }
 
   const daySlots = selDate ? byDate[selDate] || [] : []
-  const morning = daySlots.filter(s => new Date(s.startsAt).getHours() < 12)
-  const afternoon = daySlots.filter(s => { const h = new Date(s.startsAt).getHours(); return h >= 12 && h < 17 })
-  const evening = daySlots.filter(s => new Date(s.startsAt).getHours() >= 17)
+  const morning = daySlots.filter(s => new Date(s.startsAt).getUTCHours() < 12)
+  const afternoon = daySlots.filter(s => { const h = new Date(s.startsAt).getUTCHours(); return h >= 12 && h < 17 })
+  const evening = daySlots.filter(s => new Date(s.startsAt).getUTCHours() >= 17)
 
   const canContinue = selSlot !== null
 

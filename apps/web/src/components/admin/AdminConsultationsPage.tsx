@@ -84,10 +84,10 @@ function apiConsToSession(a: ApiConsultation): Session {
     email: a.userEmail || '',
     country: '',
     scheduledAt: a.scheduledAt,
-    day: dt.getDate(),
-    month: dt.getMonth(),
-    year: dt.getFullYear(),
-    hour: dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }),
+    day: dt.getUTCDate(),
+    month: dt.getUTCMonth(),
+    year: dt.getUTCFullYear(),
+    hour: dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }),
     dur: a.durationMinutes,
     type: a.meetingType === 'google_meet' ? 'meet' : a.meetingType === 'zoom' ? 'zoom' : null,
     status: statusMap[a.status] ?? 'upcoming',
@@ -177,9 +177,9 @@ function CalendarView({ sessions, onOpenSession, onPickDay, onClearPickedDay, pi
   if (calView === 'week') {
     sessions.forEach(s => {
       const dt = new Date(s.scheduledAt)
-      const d = dt.getDate()
-      const mo = dt.getMonth()
-      const yr = dt.getFullYear()
+      const d = dt.getUTCDate()
+      const mo = dt.getUTCMonth()
+      const yr = dt.getUTCFullYear()
       for (let i = 0; i < 7; i++) {
         const wd = new Date(viewYear, viewMonth, weekStart + i)
         if (wd.getDate() === d && wd.getMonth() === mo && wd.getFullYear() === yr) {
@@ -326,7 +326,7 @@ function ListView({ sessions, onOpenSession }: { sessions: Session[]; onOpenSess
                 <tr key={s.id} className={missingWarn ? 'link-missing' : undefined} onClick={() => onOpenSession(s.id)}>
                   <td><div className="adm-cons-uname">{s.name}</div><div className="adm-cons-uemail">{s.email}</div></td>
                   <td><div className="adm-cons-uname" style={{ fontSize: 12 }}>{s.sessionTitle}</div></td>
-                  <td className="adm-cons-mono">{new Date(s.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, {s.hour}</td>
+                  <td className="adm-cons-mono">{new Date(s.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}, {s.hour}</td>
                   <td>{s.dur} min</td>
                   <td><TypeBadge type={s.type} /></td>
                   <td>{s.link ? <span className="adm-cons-linkstat set"><CheckCircle size={13} /> Link set</span> : <span className="adm-cons-linkstat missing"><AlertTriangle size={13} /> Missing</span>}</td>
@@ -781,7 +781,7 @@ function MobileListView({ sessions, onOpenSession }: { sessions: Session[]; onOp
               <div className="adm-mob-con-card-cn">{s.sessionTitle}</div>
               <div className="adm-mob-con-card-div" />
               <div className="adm-mob-con-card-datetime">
-                <span>{new Date(s.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, {s.hour} &middot; {s.dur} min</span>
+                <span>{new Date(s.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}, {s.hour} &middot; {s.dur} min</span>
               </div>
               <div className="adm-mob-con-card-meetrow">
                 <TypeBadge type={s.type} />
@@ -1110,7 +1110,7 @@ function TimeAdder({ date, sessionId, existingSlots, onAdded }: {
   const addMutation = useMutation({
     mutationFn: (slots: string[]) =>
       api.post(`/api/v1/admin/consultation-sessions/${sessionId}/slots`, {
-        slots: slots.map(t => new Date(`${date}T${t}:00`).toISOString()),
+        slots: slots.map(t => new Date(`${date}T${t}:00Z`).toISOString()),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['consultation-slots', sessionId] })
@@ -1126,7 +1126,7 @@ function TimeAdder({ date, sessionId, existingSlots, onAdded }: {
       .filter(s => s.startsAt.slice(0, 10) === date)
       .map(s => {
         const d = new Date(s.startsAt)
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+        return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
       })
   )
 
@@ -1145,9 +1145,9 @@ function TimeAdder({ date, sessionId, existingSlots, onAdded }: {
   }
 
   const [d, m, y] = [
-    new Date(`${date}T00:00`).getDate(),
-    SLOT_MONTHS[new Date(`${date}T00:00`).getMonth()],
-    new Date(`${date}T00:00`).getFullYear(),
+    new Date(`${date}T00:00Z`).getUTCDate(),
+    SLOT_MONTHS[new Date(`${date}T00:00Z`).getUTCMonth()],
+    new Date(`${date}T00:00Z`).getUTCFullYear(),
   ]
 
   const newTimes = times.filter(t => t && !savedTimes.has(t))
@@ -1800,7 +1800,7 @@ function CalendarSlotPanel({ pickedDay, onClose }: { pickedDay: string | null; o
   }
 
   const [yr, mo, dy] = pickedDay.split('-').map(Number)
-  const dayLabel = new Date(yr, mo - 1, dy).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  const dayLabel = new Date(Date.UTC(yr, mo - 1, dy)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
   const sessionOptions = activeSessions.map(s => ({
     value: s.id,

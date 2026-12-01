@@ -17,7 +17,9 @@ var DS_SLUGS = ['x', 'linkedin', 'instagram'];
 
 function slugInSrc(src, slug) {
   var path = src.split('?')[0].split('#')[0];
-  return path.indexOf('/' + slug + '/') !== -1 || path.slice(-(slug.length + 1)) === '/' + slug;
+  return path.indexOf('/' + slug + '/') !== -1
+    || path.slice(-(slug.length + 1)) === '/' + slug
+    || path.slice(-(slug.length + 4)) === '/' + slug + '.svg';
 }
 
 function ensureProtocol(url) {

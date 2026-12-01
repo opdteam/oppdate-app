@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
+import imageSize from 'image-size'
 import { db, schema } from '../db'
 import { eq, and, desc, sql, ilike, or, inArray } from 'drizzle-orm'
 import { ok, created, badRequest, notFound, paginated } from '../utils/response'
@@ -10,6 +11,7 @@ import { requireRole } from '../middleware/auth'
 const R2_BUCKET = process.env.R2_BUCKET_NAME || 'oppdate'
 const COVER_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const COVER_MAX_BYTES = 5 * 1024 * 1024
+const COVER_MIN_WIDTH = 1200
 
 function getR2Client(): S3Client | null {
   const endpoint = process.env.R2_ENDPOINT
@@ -440,6 +442,11 @@ export async function blogRoutes(server: FastifyInstance) {
     const buffer = Buffer.concat(chunks)
 
     if (buffer.length > COVER_MAX_BYTES) return badRequest(reply, 'Image exceeds 5MB limit.')
+
+    const dimensions = imageSize(buffer)
+    if (!dimensions.width || dimensions.width < COVER_MIN_WIDTH) {
+      return badRequest(reply, 'Cover image must be at least 1200px wide. Recommended: 1200x630.')
+    }
 
     const r2 = getR2Client()
     if (!r2) return badRequest(reply, 'File storage is not configured.')

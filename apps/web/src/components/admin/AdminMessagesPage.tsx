@@ -119,6 +119,9 @@ function initials(name: string) {
 
 function humanizePreview(raw: string | null | undefined): string {
   if (!raw) return '...'
+  if (raw.startsWith('{"type":"guide_response"')) {
+    try { return JSON.parse(raw).reply || '...' } catch {}
+  }
   if (raw.startsWith('{"type":"document_request"')) return 'Requested documents from applicant'
   if (raw.includes('{"type":"attachment"')) return 'Sent an attachment'
   return raw
@@ -422,6 +425,19 @@ function MessageBubble({ msg, threadId, threadInitials }: { msg: ApiMessage; thr
   const time = new Date(msg.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
   if (msg.senderType === 'system') {
+    // Guide AI responses are stored as JSON — render as a team bubble
+    if (msg.content.startsWith('{"type":"guide_response"')) {
+      let replyText = msg.content
+      try { replyText = JSON.parse(msg.content).reply || msg.content } catch {}
+      return (
+        <div className="amsg-turn team">
+          <div className="amsg-bubble-row">
+            <div className="amsg-bubble">{replyText}</div>
+          </div>
+          <div className="amsg-msg-time">{time}</div>
+        </div>
+      )
+    }
     const isWarn = /flag|refine|withdraw|reject/i.test(msg.content)
     return (
       <div className={`amsg-sys-pill${isWarn ? ' warn' : ''}`}>

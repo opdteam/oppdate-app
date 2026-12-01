@@ -39,6 +39,7 @@
       title: "Company",
       links: [
         ["About Us", "/company"],
+        ["Blog", "/blog"],
         [
           "Work With Us",
           "/contact#work-with-us",

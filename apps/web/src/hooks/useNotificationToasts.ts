@@ -143,9 +143,14 @@ export function useNotificationToasts() {
 
       playNotificationSound('soft')
 
+      let preview = typeof message.content === 'string' ? message.content : ''
+      if (preview.startsWith('{"type":"guide_response"')) {
+        try { preview = JSON.parse(preview).reply || preview } catch {}
+      }
+
       toast('New message', {
-        description: typeof message.content === 'string'
-          ? message.content.slice(0, 100) + (message.content.length > 100 ? '...' : '')
+        description: preview
+          ? preview.slice(0, 100) + (preview.length > 100 ? '...' : '')
           : 'You have a new message',
         duration: 5000,
         action: {

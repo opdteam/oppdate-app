@@ -36,6 +36,7 @@ const FOOTER_COLS = [
     title: "Company",
     links: [
       ["About Us", "/company"],
+      ["Blog", "/blog"],
       ["Work With Us", "/contact#work-with-us"],
       ["Careers", "/contact#careers"],
       ["Get Featured", "/contact#get-featured"],

@@ -2566,6 +2566,12 @@
           sub: true,
         },
         {
+          icon: "notebook-pen",
+          label: "Blog",
+          href: "/blog",
+          sub: true,
+        },
+        {
           icon: "users",
           label: "Work With Us",
           href: "/contact#work-with-us",

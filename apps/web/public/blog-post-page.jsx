@@ -25,6 +25,100 @@
     return <div className="blog-progress" style={{ width: progress + '%' }} />;
   }
 
+  function ReadingTimeRemaining(props) {
+    var totalMinutes = props.minutes || 1;
+    var _s = React.useState(totalMinutes), remaining = _s[0], setRemaining = _s[1];
+    var _v = React.useState(false), visible = _v[0], setVisible = _v[1];
+
+    React.useEffect(function () {
+      function update() {
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        if (h <= 0) return;
+        var pct = Math.min(1, window.scrollY / h);
+        var left = Math.max(0, Math.ceil(totalMinutes * (1 - pct)));
+        setRemaining(left);
+        setVisible(pct > 0.02 && pct < 0.98);
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+      return function () { window.removeEventListener('scroll', update); };
+    }, [totalMinutes]);
+
+    return (
+      <div className={'blog-time-remaining' + (visible ? ' visible' : '')}>
+        {remaining} min remaining
+      </div>
+    );
+  }
+
+  function TableOfContents(props) {
+    var _h = React.useState([]), headings = _h[0], setHeadings = _h[1];
+    var _a = React.useState(''), activeId = _a[0], setActiveId = _a[1];
+    var observerRef = React.useRef(null);
+
+    React.useEffect(function () {
+      if (!props.content) return;
+      var parser = new DOMParser();
+      var doc = parser.parseFromString(props.content, 'text/html');
+      var nodes = doc.querySelectorAll('h2, h3');
+      var list = [];
+      nodes.forEach(function (node, i) {
+        var id = 'heading-' + i;
+        list.push({ id: id, text: node.textContent || '', level: node.tagName.toLowerCase() });
+      });
+      setHeadings(list);
+
+      var proseEl = document.querySelector('.blog-prose');
+      if (proseEl) {
+        var domNodes = proseEl.querySelectorAll('h2, h3');
+        domNodes.forEach(function (el, i) { el.id = 'heading-' + i; });
+      }
+    }, [props.content]);
+
+    React.useEffect(function () {
+      if (!headings.length) return;
+      if (observerRef.current) observerRef.current.disconnect();
+      observerRef.current = new IntersectionObserver(function (entries) {
+        var visible = entries.filter(function (e) { return e.isIntersecting; });
+        if (!visible.length) return;
+        var top = visible.reduce(function (a, b) {
+          return a.boundingClientRect.top < b.boundingClientRect.top ? a : b;
+        });
+        setActiveId(top.target.id);
+      }, { rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+      headings.forEach(function (h) {
+        var el = document.getElementById(h.id);
+        if (el) observerRef.current.observe(el);
+      });
+      return function () { if (observerRef.current) observerRef.current.disconnect(); };
+    }, [headings]);
+
+    if (!headings.length || headings.length < 2) return null;
+
+    function scrollTo(id) {
+      var el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    return (
+      <nav className="blog-toc">
+        <div className="blog-toc-title">Contents</div>
+        {headings.map(function (h) {
+          return (
+            <button
+              key={h.id}
+              className={'blog-toc-link' + (activeId === h.id ? ' active' : '')}
+              data-level={h.level}
+              onClick={function () { scrollTo(h.id); }}
+            >
+              {h.text}
+            </button>
+          );
+        })}
+      </nav>
+    );
+  }
+
   // Post header
   function PostHeader(props) {
     var post = props.post;
@@ -108,6 +202,76 @@
             <Icon name="link" size={16} />
           </button>
         </div>
+      </div>
+    );
+  }
+
+  function StickyShareBar(props) {
+    var post = props.post;
+    var url = window.location.href;
+    var text = encodeURIComponent(post.title + ' - OppDate Blog');
+    var encodedUrl = encodeURIComponent(url);
+
+    function copyLink() {
+      navigator.clipboard.writeText(url).catch(function () {});
+    }
+
+    return (
+      <div className="blog-share-sticky">
+        <span className="blog-share-sticky-label">Share</span>
+        <a href={'https://twitter.com/intent/tweet?text=' + text + '&url=' + encodedUrl} target="_blank" rel="noopener noreferrer" className="blog-share-btn" title="Share on X">
+          <Icon name="twitter" size={16} />
+        </a>
+        <a href={'https://www.linkedin.com/sharing/share-offsite/?url=' + encodedUrl} target="_blank" rel="noopener noreferrer" className="blog-share-btn" title="Share on LinkedIn">
+          <Icon name="linkedin" size={16} />
+        </a>
+        <button type="button" className="blog-share-btn" onClick={copyLink} title="Copy link">
+          <Icon name="link" size={16} />
+        </button>
+      </div>
+    );
+  }
+
+  function AuthorCard(props) {
+    var post = props.post;
+    if (!post.authorName) return null;
+
+    return (
+      <div className="blog-author-card">
+        {post.authorAvatarUrl ? (
+          <img src={post.authorAvatarUrl} alt={post.authorName} />
+        ) : (
+          <span className="blog-author-card-fallback">
+            {(post.authorName || '?')[0]}
+          </span>
+        )}
+        <div>
+          <p className="blog-author-card-name">{post.authorName}</p>
+          <p className="blog-author-card-bio">OppDate Team</p>
+        </div>
+      </div>
+    );
+  }
+
+  function TagPills(props) {
+    var post = props.post;
+    var tags = post.tags || [];
+    if (!tags.length && !post.categoryName) return null;
+
+    return (
+      <div className="blog-tags">
+        {post.categoryName && (
+          <a href={'/blog?category=' + (post.categorySlug || '')} className="blog-tag-pill cat">
+            {post.categoryName}
+          </a>
+        )}
+        {tags.map(function (tag) {
+          return (
+            <a key={tag} href={'/blog?tag=' + encodeURIComponent(tag)} className="blog-tag-pill">
+              {tag}
+            </a>
+          );
+        })}
       </div>
     );
   }
@@ -199,10 +363,19 @@
     return (
       <>
         <ReadingProgress />
+        <ReadingTimeRemaining minutes={post.readingTimeMinutes} />
         <PostHeader post={post} />
-        <PostBody content={post.content} />
-        <div className="blog-post-footer">
-          <ShareBar post={post} />
+        <div className="blog-article-layout">
+          <TableOfContents content={post.content} />
+          <div className="blog-article-center">
+            <PostBody content={post.content} />
+            <div className="blog-post-footer">
+              <ShareBar post={post} />
+              <AuthorCard post={post} />
+              <TagPills post={post} />
+            </div>
+          </div>
+          <StickyShareBar post={post} />
         </div>
         <RelatedPosts posts={post.related} />
       </>

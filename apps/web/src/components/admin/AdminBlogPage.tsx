@@ -139,6 +139,23 @@ function CoverUpload({ url, onUpload, onRemove }: {
   async function handleFile(file: File) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return
     if (file.size > 5 * 1024 * 1024) return
+
+    const url = URL.createObjectURL(file)
+    const img = new window.Image()
+    img.src = url
+    try {
+      await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject() })
+      if (img.naturalWidth < 1200) {
+        URL.revokeObjectURL(url)
+        alert('Cover image must be at least 1200px wide. Recommended: 1200x630.')
+        return
+      }
+    } catch {
+      URL.revokeObjectURL(url)
+      return
+    }
+    URL.revokeObjectURL(url)
+
     setUploading(true)
     onUpload(file)
     setUploading(false)
@@ -181,7 +198,7 @@ function CoverUpload({ url, onUpload, onRemove }: {
         <>
           <Upload size={20} style={{ opacity: 0.5 }} />
           <span>Drop cover image here or click to upload</span>
-          <span className="adm-blog-cover-hint">JPEG, PNG or WebP, max 5MB (optional)</span>
+          <span className="adm-blog-cover-hint">JPEG, PNG or WebP, min 1200px wide, max 5MB. Recommended: 1200x630.</span>
         </>
       )}
     </div>

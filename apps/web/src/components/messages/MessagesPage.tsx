@@ -130,7 +130,7 @@ function apiThreadToUiThread(t: ApiThread): Thread {
   if (t.lastMessagePreview) {
     if (t.lastMessagePreview.startsWith('{"type":"guide_response"') || t.lastMessagePreview.startsWith('{"type":"document_request"')) {
       lastPreview = t.lastMessagePreview.startsWith('{"type":"guide_response"')
-        ? (() => { try { return JSON.parse(t.lastMessagePreview).reply?.slice(0, 80) || 'Guide response' } catch { return 'Guide response' } })()
+        ? (() => { try { return JSON.parse(t.lastMessagePreview).reply?.slice(0, 80) || 'Guide response' } catch { const m = t.lastMessagePreview.match(/"reply"\s*:\s*"([^"]+)/); return m ? m[1].slice(0, 80) : 'Guide response' } })()
         : 'Requested documents from you'
     } else if (t.lastMessagePreview.includes('{"type":"attachment"')) {
       lastPreview = 'Sent an attachment'

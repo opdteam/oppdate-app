@@ -120,7 +120,10 @@ function initials(name: string) {
 function humanizePreview(raw: string | null | undefined): string {
   if (!raw) return '...'
   if (raw.startsWith('{"type":"guide_response"')) {
-    try { return JSON.parse(raw).reply || '...' } catch {}
+    try { return JSON.parse(raw).reply || '...' } catch {
+      const m = raw.match(/"reply"\s*:\s*"([^"]+)/)
+      if (m) return m[1]
+    }
   }
   if (raw.startsWith('{"type":"document_request"')) return 'Requested documents from applicant'
   if (raw.includes('{"type":"attachment"')) return 'Sent an attachment'

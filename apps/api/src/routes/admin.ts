@@ -1737,7 +1737,14 @@ export async function adminRoutes(server: FastifyInstance) {
 
       const rows = threads.map(t => ({
         ...t,
-        preview: previewMap[t.id]?.content?.slice(0, 120) ?? null,
+        preview: (() => {
+          let c = previewMap[t.id]?.content
+          if (!c) return null
+          if (c.startsWith('{"type":"guide_response"')) {
+            try { c = JSON.parse(c).reply || c } catch {}
+          }
+          return c.slice(0, 120)
+        })(),
         previewSender: previewMap[t.id]?.senderType ?? null,
         previewAt: previewMap[t.id]?.createdAt ?? null,
         avgResponseTimeMs: responseTimeMap[t.id] ?? null,

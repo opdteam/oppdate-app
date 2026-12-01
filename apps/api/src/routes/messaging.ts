@@ -255,7 +255,11 @@ export async function messagingRoutes(server: FastifyInstance) {
     )
     const previewMap: Record<string, string> = {}
     for (const row of lastMsgs.rows as { thread_id: string; content: string }[]) {
-      previewMap[row.thread_id] = row.content
+      let preview = row.content
+      if (preview && preview.startsWith('{"type":"guide_response"')) {
+        try { preview = JSON.parse(preview).reply || preview } catch {}
+      }
+      previewMap[row.thread_id] = preview
     }
 
     // Enrich oppdate_apply threads with the opportunity title + country

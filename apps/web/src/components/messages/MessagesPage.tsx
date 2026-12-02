@@ -66,6 +66,7 @@ interface GuideOppCard {
   deadline: string | null
   fundingLabel: string | null
   oppDateApply: boolean
+  showBadge?: boolean
 }
 
 interface GuideSource {
@@ -377,7 +378,7 @@ function GuideInlineOppCard({ card, compact }: { card: GuideOppCard; compact?: b
         <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 600, fontSize: compact ? 12.5 : 13.5, color: '#1C0B02', lineHeight: 1.3, flex: 1 }}>
           {card.title}
         </span>
-        {card.oppDateApply && (
+        {(card.showBadge ?? card.oppDateApply) && (
           <span style={{
             flexShrink: 0, fontFamily: 'var(--font-sans)', fontSize: compact ? 9.5 : 10.5,
             fontWeight: 600, color: '#7A2D05', background: 'rgba(122,45,5,0.08)',

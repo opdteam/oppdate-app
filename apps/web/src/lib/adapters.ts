@@ -26,6 +26,7 @@ export interface ApiOpportunity {
   eligibilityLevel?: string | null
   complianceCategory?: 'A' | 'B' | null
   oppDateApply?: boolean
+  showBadge?: boolean
   whoItsFor?: string
   whatIsOffered?: string
   institutionLogoUrl?: string | null
@@ -128,7 +129,8 @@ export function adaptOpportunity(item: ApiOpportunity): OpportunityListItem {
     funding,
     closes,
     closesIn,
-    applyForMe: item.oppDateApply ?? false,
+    applyForMe: item.showBadge ?? item.oppDateApply ?? false,
+    oppDateApply: item.oppDateApply ?? false,
     featured:   item.featured,
     urgent:     closesIn >= 0 && closesIn <= 7,
     description: item.description,

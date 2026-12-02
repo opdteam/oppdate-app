@@ -96,6 +96,7 @@ interface OppCard {
   deadline: string | null
   fundingLabel: string | null
   oppDateApply: boolean
+  showBadge?: boolean
 }
 
 interface WebSource {
@@ -555,7 +556,7 @@ function InlineOppCard({ card, compact }: { card: OppCard; compact?: boolean }) 
           fontSize: compact ? 12.5 : 13.5, color: '#1C0B02', lineHeight: 1.3,
           flex: 1,
         }}>{card.title}</span>
-        {card.oppDateApply && (
+        {(card.showBadge ?? card.oppDateApply) && (
           <span style={{
             flexShrink: 0,
             fontFamily: 'var(--font-sans)', fontSize: compact ? 9.5 : 10.5,

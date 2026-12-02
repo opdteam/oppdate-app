@@ -254,6 +254,7 @@ export const opportunities = pgTable(
       .notNull()
       .default('Best of luck with your application! We will be in touch with updates.'),
     oppDateApply: boolean('oppdate_apply').notNull().default(false),   // enables OppDate Apply on this listing
+    showBadge: boolean('show_badge').notNull().default(true),         // show OppDate Apply badge on listing card (independent of oppDateApply)
     applyDisabledNote: text('apply_disabled_note'),                   // admin note shown when OppDate Apply is off
     complianceCategory: complianceCategoryEnum('compliance_category'), // A or B - required when oppDateApply is true
     featured: boolean('featured').notNull().default(false),

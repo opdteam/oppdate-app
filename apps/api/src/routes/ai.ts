@@ -27,6 +27,7 @@ interface OppCard {
   deadline: string | null
   fundingLabel: string | null
   oppDateApply: boolean
+  showBadge: boolean
 }
 
 async function searchOppDateOpportunities(query: string, userId: string, limit = 4): Promise<OppCard[]> {
@@ -42,6 +43,7 @@ async function searchOppDateOpportunities(query: string, userId: string, limit =
       deadline: schema.opportunities.deadline,
       awardValueUsd: schema.opportunities.awardValueUsd,
       oppDateApply: schema.opportunities.oppDateApply,
+      showBadge: schema.opportunities.showBadge,
     })
     .from(schema.opportunities)
     .where(
@@ -70,6 +72,7 @@ async function searchOppDateOpportunities(query: string, userId: string, limit =
       ? r.awardValueUsd >= 10_000_000 ? 'Fully funded' : `USD ${(r.awardValueUsd / 100).toLocaleString()}`
       : null,
     oppDateApply: r.oppDateApply ?? false,
+    showBadge: r.showBadge ?? true,
   }))
 }
 
@@ -625,6 +628,7 @@ Return ONLY raw JSON — no markdown fences, no code blocks, no preamble, no exp
           eligibilityLevel: schema.opportunities.eligibilityLevel,
           fieldOfStudy: schema.opportunities.fieldOfStudy,
           oppDateApply: schema.opportunities.oppDateApply,
+          showBadge: schema.opportunities.showBadge,
         })
         .from(schema.opportunities)
         .where(whereClause)
@@ -650,7 +654,7 @@ Return ONLY raw JSON — no markdown fences, no code blocks, no preamble, no exp
           ? opp.awardValueUsd >= 10_000_000 ? 'Fully funded' : `USD ${(opp.awardValueUsd / 100).toLocaleString()}`
           : null
 
-        return { id: opp.id, slug: opp.slug, title: opp.title, institution: opp.institution, institutionLogoUrl: opp.institutionLogoUrl, country: opp.country, type: opp.type, summary: opp.summary, deadline: opp.deadline, eligibilityLevel: opp.eligibilityLevel, oppDateApply: opp.oppDateApply, fundingLabel, closesIn: daysLeft, matchScore: score, matchReasons }
+        return { id: opp.id, slug: opp.slug, title: opp.title, institution: opp.institution, institutionLogoUrl: opp.institutionLogoUrl, country: opp.country, type: opp.type, summary: opp.summary, deadline: opp.deadline, eligibilityLevel: opp.eligibilityLevel, oppDateApply: opp.oppDateApply, showBadge: opp.showBadge, fundingLabel, closesIn: daysLeft, matchScore: score, matchReasons }
       })
 
       scored.sort((a, b) => b.matchScore - a.matchScore || (a.deadline?.getTime() ?? 0) - (b.deadline?.getTime() ?? 0))

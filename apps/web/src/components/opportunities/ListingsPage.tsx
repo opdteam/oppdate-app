@@ -71,6 +71,7 @@ interface Opportunity {
   award: string | null
   awardBig: string | null
   applyForMe: boolean
+  oppDateApply: boolean
   applyDisabledNote: string | null
   sourceUrl: string | null
   compliance: 'A' | 'B' | null
@@ -121,6 +122,7 @@ function listItemToOpportunity(item: OpportunityListItem): Opportunity {
     award:            item.funding?.label ?? null,
     awardBig:         item.funding?.label ?? null,
     applyForMe:       item.applyForMe ?? false,
+    oppDateApply:     item.oppDateApply ?? false,
     applyDisabledNote: null,
     sourceUrl:        null,
     compliance:       null,
@@ -148,6 +150,7 @@ interface ApiDetailRow {
   applyDisabledNote: string | null
   complianceCategory: 'A' | 'B' | null
   oppDateApply: boolean
+  showBadge: boolean
   deadline: string
   awardValueUsd: number | null
   oppdateServiceFeeUsd: number
@@ -195,7 +198,8 @@ function detailRowToOpportunity(row: ApiDetailRow): Opportunity {
     closeDate:        closesLabel,
     award:            awardLabel,
     awardBig:         awardLabel,
-    applyForMe:       row.oppDateApply,
+    applyForMe:       row.showBadge ?? row.oppDateApply,
+    oppDateApply:     row.oppDateApply,
     applyDisabledNote: row.applyDisabledNote ?? null,
     sourceUrl:        row.sourceUrl ?? null,
     compliance:       row.complianceCategory ?? null,
@@ -1196,7 +1200,7 @@ function DetailDrawer({
             </button>
           )}
 
-          {data.applyForMe && !data.applyDisabledNote && (
+          {data.oppDateApply && !data.applyDisabledNote && (
             <button
               onClick={() => { setApplyLoading(true); onOpenApply() }}
               onMouseEnter={() => setApplyHover(true)}

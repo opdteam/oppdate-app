@@ -22,6 +22,7 @@ export interface OpportunityListItem {
   closes: string
   closesIn: number
   applyForMe: boolean
+  oppDateApply?: boolean
   applyDisabledNote?: string | null
   featured?: boolean
   urgent?: boolean

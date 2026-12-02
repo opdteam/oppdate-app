@@ -56,6 +56,7 @@ const createOpportunitySchema = z.object({
   sourceUrl: z.string().url().optional().nullable(),
   tags: z.array(z.string()).default([]),
   oppDateApply: z.boolean().optional(),
+  showBadge: z.boolean().optional(),
   applyDisabledNote: z.string().nullable().optional(),
   complianceCategory: z.enum(['A', 'B']).nullable().optional(),
   institutionCode: z.string().max(3).nullable().optional(),
@@ -201,6 +202,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
           featured: schema.opportunities.featured,
           pinned: schema.opportunities.pinned,
           oppDateApply: schema.opportunities.oppDateApply,
+          showBadge: schema.opportunities.showBadge,
           applyDisabledNote: schema.opportunities.applyDisabledNote,
           sourceUrl: schema.opportunities.sourceUrl,
         })
@@ -313,6 +315,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
         fieldOfStudy: schema.opportunities.fieldOfStudy,
         eligibilityLevel: schema.opportunities.eligibilityLevel,
         oppDateApply: schema.opportunities.oppDateApply,
+        showBadge: schema.opportunities.showBadge,
         whoItsFor: schema.opportunities.whoItsFor,
         whatIsOffered: schema.opportunities.whatIsOffered,
         description: schema.opportunities.description,

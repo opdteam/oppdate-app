@@ -320,6 +320,7 @@ export async function adminRoutes(server: FastifyInstance) {
           oppdateServiceFeeUsd: schema.opportunities.oppdateServiceFeeUsd,
           institutionFeeUsd: schema.opportunities.institutionFeeUsd,
           oppDateApply: schema.opportunities.oppDateApply,
+          showBadge: schema.opportunities.showBadge,
           applyDisabledNote: schema.opportunities.applyDisabledNote,
           featured: schema.opportunities.featured,
           pinned: schema.opportunities.pinned,

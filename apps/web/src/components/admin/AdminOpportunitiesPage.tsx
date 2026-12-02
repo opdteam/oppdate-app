@@ -76,6 +76,7 @@ interface FormData {
   oppFee: string
   instFee: string
   vip: boolean
+  showBadge: boolean
   applyDisabledNote: string
   status: OppStatus
   featured: boolean
@@ -115,6 +116,7 @@ interface ApiOpportunity {
   oppdateServiceFeeUsd: number
   institutionFeeUsd: number
   oppDateApply: boolean
+  showBadge: boolean
   applyDisabledNote: string | null
   featured: boolean
   pinned: boolean
@@ -239,6 +241,7 @@ function apiToFormData(o: ApiOpportunity): FormData {
     oppFee: (o.oppdateServiceFeeUsd / 100).toFixed(2),
     instFee: (o.institutionFeeUsd / 100).toFixed(2),
     vip: o.oppDateApply,
+    showBadge: o.showBadge ?? true,
     applyDisabledNote: o.applyDisabledNote || '',
     status: o.status as OppStatus,
     featured: o.featured,
@@ -1746,7 +1749,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
   const editApiOpp = editId ? (apiListings ?? []).find(o => o.id === editId) : null
   const initial: FormData = editApiOpp ? apiToFormData(editApiOpp) : {
     editing: false, title: '', inst: '', country: '', type: '', summary: '', about: '', whoItIsFor: '', benefit: '',
-    cat: '', code: '', oppFee: '', instFee: '0.00', vip: false, applyDisabledNote: '', status: 'draft', featured: false,
+    cat: '', code: '', oppFee: '', instFee: '0.00', vip: false, showBadge: true, applyDisabledNote: '', status: 'draft', featured: false,
     criteria: [{ question: '', options: [{ text: 'Yes', score: 0 }, { text: 'No', score: -100 }] }], docs: [{ type: '', required: true, formats: ['PDF'], creatable: false as const }],
     dates: [], customTags: [], aiQuestions: [], internalNote: '', institutionLogoUrl: '', sourceUrl: '',
   }
@@ -1909,7 +1912,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     s[5] = form.docs.filter(d => d.type?.trim()).length > 0 ? `${form.docs.filter(d => d.type?.trim()).length} documents` : 'Not started'
     s[6] = deadlineDate || 'Not started'
     s[7] = form.vip ? 'OppDate Apply enabled' : form.applyDisabledNote ? 'OppDate Apply disabled (note set)' : 'OppDate Apply disabled'
-    s[8] = STATUS_LABEL[form.status]
+    s[8] = [form.featured && 'Featured', form.showBadge ? 'Badge on' : 'Badge off'].filter(Boolean).join(', ') || STATUS_LABEL[form.status]
     return s
   }, [form, total, deadlineDate])
 
@@ -2506,11 +2509,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
                 <div className="adm-sl">OppDate Apply badge</div>
                 <div className="adm-sd">Shows a &ldquo;+ OppDate Apply&rdquo; pill on the listing card.</div>
               </div>
-              <Toggle on={form.vip} onToggle={() => {
-                const next = !form.vip
-                update('vip', next)
-                if (!next) update('cat', '')
-              }} />
+              <Toggle on={form.showBadge} onToggle={() => update('showBadge', !form.showBadge)} />
             </div>
           </FormSection>
         </div>
@@ -3010,6 +3009,7 @@ export function AdminOpportunitiesPage() {
       oppdateServiceFeeUsd: Math.round(parseFloat(formData.oppFee || '0') * 100),
       institutionFeeUsd: Math.round(parseFloat(formData.instFee || '0') * 100),
       oppDateApply: formData.vip,
+      showBadge: formData.showBadge,
       applyDisabledNote: formData.applyDisabledNote || null,
       complianceCategory: formData.cat || null,
       featured: formData.featured,

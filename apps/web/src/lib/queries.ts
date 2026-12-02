@@ -120,6 +120,7 @@ export interface ApiRecommendation {
   deadline: string | null
   eligibilityLevel: string | null
   oppDateApply: boolean
+  showBadge: boolean
   fundingLabel: string | null
   closesIn: number | null
   matchScore: number

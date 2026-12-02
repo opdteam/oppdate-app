@@ -477,37 +477,48 @@ export async function opportunityRoutes(server: FastifyInstance) {
 
         const response = await anthropic.messages.create({
           model: 'claude-haiku-4-5-20251001',
-          max_tokens: 1500,
-          messages: [{ role: 'user', content: `Extract opportunity/program details from this webpage content and return a JSON object. Only include fields where you can find clear information -- omit fields you are not confident about.
+          max_tokens: 4000,
+          messages: [{ role: 'user', content: `You are extracting opportunity/program details from a webpage to prefill an admin form. Extract as much as possible -- every field you fill saves the admin time. Be thorough.
 
 Source URL: ${url}
 
 Page content:
 ${pageText}
 
-Return a JSON object with these fields (all optional):
+Return a JSON object with ALL of these fields. Fill every field you can -- use reasonable inference when the page implies but doesn't explicitly state something. Only use null for fields with truly no information available.
+
 {
   "title": "Program/opportunity name",
   "institution": "Organisation or institution offering it",
-  "country": "Country where the institution is based",
+  "country": "Country where the institution is based (full name, e.g. 'United States', 'Nigeria', 'United Kingdom')",
   "type": "One of: scholarship, fellowship, grant, internship, training_bootcamp, entry_level_job, volunteering, competition, relocation",
-  "summary": "2-3 sentence summary of the opportunity (max 280 chars)",
-  "about": "Detailed description of the program in HTML. Use <p>, <strong>, <ul>/<li> tags for structure. 2-4 paragraphs.",
-  "whoItsFor": "Who is eligible, in HTML. Use <p>, <ul>/<li> tags.",
-  "whatIsOffered": "Benefits and what participants receive, in HTML. Use <p>, <ul>/<li> tags.",
-  "deadline": "ISO 8601 date if found (YYYY-MM-DD), or null",
+  "summary": "2-3 sentence summary of the opportunity, plain text, max 280 chars",
+  "about": "Detailed HTML description. Use <p>, <strong>, <ul>/<li> tags. MUST be at least 2-3 paragraphs. Cover: what the program is, its purpose, what participants do, and any context about the institution.",
+  "whoItsFor": "HTML describing who is eligible. Use <p>, <ul>/<li>. Include nationality requirements, education level, age limits, experience requirements, etc.",
+  "whatIsOffered": "HTML describing benefits/awards. Use <p>, <ul>/<li>. Include funding, stipends, tuition coverage, travel, mentorship, networking, etc.",
+  "valueDescription": "Plain text short description of the award value, e.g. 'Full tuition + $1,500/month stipend + travel allowance' or 'Competitive salary' for jobs",
+  "deadline": "YYYY-MM-DD format, or null if not found/rolling",
+  "deadlineTime": "HH:MM in 24h format if a specific time is mentioned, e.g. '23:59' or '17:00', or null",
+  "deadlineTimezone": "Timezone abbreviation if mentioned, e.g. 'GMT', 'EST', 'WAT', 'CET', or null",
+  "keyDates": [{"label": "e.g. Interview period", "date": "YYYY-MM-DD"}],
   "tags": ["relevant", "tags", "for", "discovery"],
-  "awardValueUsd": null
+  "awardValueUsd": null,
+  "eligibilityLevel": "One of: undergraduate, masters, phd, postdoc, professional, any",
+  "fieldOfStudy": "Primary field of study or discipline if applicable, or null",
+  "requiredDocuments": ["CV/Resume", "Cover Letter", "Transcript", "Reference Letters", "etc"]
 }
 
-Rules:
-- Return ONLY the JSON object, no markdown fences or explanation.
-- For "about", "whoItsFor", and "whatIsOffered", use clean semantic HTML.
-- For "summary", keep it under 280 characters, plain text only.
-- For "type", pick the closest match from the allowed values.
-- For "tags", include relevant terms like field of study, region, program type.
-- If "deadline" text says "rolling" or "ongoing", set it to null.
-- Do not fabricate details not present in the page content.` }],
+IMPORTANT RULES:
+- Return ONLY the raw JSON object. No markdown fences, no explanation, no text before or after.
+- ALWAYS fill "about" with at least 2-3 rich HTML paragraphs. For job listings, describe the role, responsibilities, company, and work environment. For scholarships, describe the program history, benefits, and selection process. Synthesize information from the page -- do not just copy-paste.
+- ALWAYS fill "whoItsFor" with HTML. Even if the page is vague, state what you can infer (e.g. "Open to professionals with experience in accounting" for a job listing).
+- ALWAYS fill "whatIsOffered" with HTML. For jobs: salary, benefits, growth opportunities. For scholarships: tuition, stipend, travel, etc.
+- ALWAYS fill "type" -- pick the closest match.
+- ALWAYS fill "tags" with at least 3-5 relevant tags.
+- ALWAYS fill "requiredDocuments" -- if not explicitly stated, infer standard requirements (jobs need CV + cover letter; scholarships need transcripts + essays + references).
+- For "summary", keep under 280 characters, plain text only.
+- For dates, use the current/upcoming year if only month and day are mentioned.
+- Do not fabricate specific numbers (like exact salary amounts or award values) unless stated on the page.` }],
         }, { signal: abortCtl.signal as any })
         clearTimeout(timeout)
 
@@ -523,6 +534,7 @@ Rules:
           return badRequest(reply, 'AI returned an unparseable response. Try again.')
         }
 
+        console.log('url extraction result:', JSON.stringify(extracted).slice(0, 500))
         return ok(reply, { extracted, sourceUrl: url })
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)

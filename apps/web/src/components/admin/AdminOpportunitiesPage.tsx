@@ -85,6 +85,7 @@ interface FormData {
   dates: KeyDate[]
   customTags: string[]
   aiQuestions: { q: string; required: boolean }[]
+  valueDescription: string
   internalNote: string
   institutionLogoUrl: string
   sourceUrl: string
@@ -254,6 +255,7 @@ function apiToFormData(o: ApiOpportunity): FormData {
     dates: [],
     customTags: Array.isArray(o.tags) ? o.tags : [],
     aiQuestions: [],
+    valueDescription: '',
     internalNote: '',
     institutionLogoUrl: o.institutionLogoUrl || '',
     sourceUrl: o.sourceUrl || '',
@@ -1751,7 +1753,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     editing: false, title: '', inst: '', country: '', type: '', summary: '', about: '', whoItIsFor: '', benefit: '',
     cat: '', code: '', oppFee: '', instFee: '0.00', vip: false, showBadge: true, applyDisabledNote: '', status: 'draft', featured: false,
     criteria: [{ question: '', options: [{ text: 'Yes', score: 0 }, { text: 'No', score: -100 }] }], docs: [{ type: '', required: true, formats: ['PDF'], creatable: false as const }],
-    dates: [], customTags: [], aiQuestions: [], internalNote: '', institutionLogoUrl: '', sourceUrl: '',
+    dates: [], customTags: [], aiQuestions: [], valueDescription: '', internalNote: '', institutionLogoUrl: '', sourceUrl: '',
   }
 
   const [form, setForm] = useState<FormData>(initial)
@@ -1859,15 +1861,38 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
       if (d.title) update('title', d.title)
       if (d.institution) update('inst', d.institution)
       if (d.country) update('country', d.country)
-      if (d.type) update('type', d.type)
+      if (d.type) {
+        const label = TYPE_LABEL[d.type] || d.type
+        update('type', label)
+      }
       if (d.summary) update('summary', d.summary.slice(0, 280))
       if (d.about) update('about', d.about)
       if (d.whoItsFor) update('whoItIsFor', d.whoItsFor)
       if (d.whatIsOffered) update('benefit', d.whatIsOffered)
+      if (d.valueDescription) update('valueDescription', d.valueDescription)
       if (d.tags && Array.isArray(d.tags)) update('customTags', d.tags)
       if (d.deadline) {
         const date = d.deadline.slice(0, 10)
         if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setDeadlineDate(date)
+      }
+      if (d.deadlineTime) setDeadlineTime(d.deadlineTime)
+      if (d.deadlineTimezone) setDeadlineTz(d.deadlineTimezone)
+      if (d.keyDates && Array.isArray(d.keyDates) && d.keyDates.length > 0) {
+        update('dates', d.keyDates.filter((kd: any) => kd.label && kd.date).map((kd: any) => ({
+          label: kd.label, date: kd.date.slice(0, 10),
+        })))
+      }
+      if (d.requiredDocuments && Array.isArray(d.requiredDocuments) && d.requiredDocuments.length > 0) {
+        update('docs', d.requiredDocuments.map((doc: string) => ({
+          type: doc, required: true, formats: ['PDF'], creatable: false as const,
+        })))
+      }
+      if (d.institution && !form.code) {
+        const words = d.institution.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/)
+        const code = words.length >= 3
+          ? (words[0][0] + words[1][0] + words[2][0]).toUpperCase()
+          : d.institution.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase()
+        update('code', code)
       }
       update('sourceUrl', res.data.data.sourceUrl)
       setExtractSuccess(true)
@@ -2194,7 +2219,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
             <div className="adm-field">
               <label className="adm-field-label">Value</label>
               <input className="adm-inp" placeholder="e.g. Full tuition + $1,200/mo stipend + travel allowance"
-                defaultValue={''} />
+                value={form.valueDescription} onChange={e => update('valueDescription', e.target.value)} />
             </div>
             <div className="adm-field">
               <label className="adm-field-label">Tags</label>

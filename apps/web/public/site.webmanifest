@@ -1,0 +1,13 @@
+{
+  "name": "OppDate",
+  "short_name": "OppDate",
+  "description": "Discover and apply to global opportunities with AI-powered applications handled on your behalf.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1A0F06",
+  "theme_color": "#D4600C",
+  "icons": [
+    { "src": "/favicon-48x48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

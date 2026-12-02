@@ -12,15 +12,15 @@ var SLUG_MAP = {
   tiktok:    'tiktok',
 };
 
-// Slugs the design system footer already renders — these get patched in place
-var DS_SLUGS = ['x', 'linkedin', 'instagram'];
+// Design system aria-labels for the three pre-rendered social icons
+var DS_LABELS = ['X', 'LinkedIn', 'Instagram'];
 
-function slugInSrc(src, slug) {
-  var path = src.split('?')[0].split('#')[0];
-  return path.indexOf('/' + slug + '/') !== -1
-    || path.slice(-(slug.length + 1)) === '/' + slug
-    || path.slice(-(slug.length + 4)) === '/' + slug + '.svg';
-}
+// Map platform slugs to design system aria-labels
+var SLUG_TO_LABEL = {
+  x: 'X',
+  linkedin: 'LinkedIn',
+  instagram: 'Instagram',
+};
 
 function ensureProtocol(url) {
   url = url.trim();
@@ -67,13 +67,11 @@ function patchFooterSocials(socials) {
 
   var anchors = Array.from(footer.querySelectorAll('a'));
 
-  // Find the social row — the flex container that holds the existing icon anchors
+  // Find the social row via aria-label on DS-rendered anchors
   var socialRow = null;
   anchors.forEach(function(a) {
-    var img = a.querySelector('img');
-    if (!img) return;
-    var src = (img.getAttribute('src') || '').toLowerCase();
-    if (DS_SLUGS.some(function(s) { return slugInSrc(src, s); })) {
+    var label = a.getAttribute('aria-label') || '';
+    if (DS_LABELS.indexOf(label) !== -1) {
       socialRow = a.parentNode;
     }
   });
@@ -83,13 +81,11 @@ function patchFooterSocials(socials) {
     var url = ensureProtocol(entry.url);
     if (/^https?:\/\/?$/i.test(url)) return;
     var slug = SLUG_MAP[entry.platform] || entry.platform;
+    var dsLabel = SLUG_TO_LABEL[slug];
 
-    // Try to find existing anchor for this slug
-    var existing = anchors.find(function(a) {
-      var img = a.querySelector('img');
-      if (!img) return false;
-      var src = (img.getAttribute('src') || img.src || '').toLowerCase();
-      return slugInSrc(src, slug.toLowerCase());
+    // Match by aria-label (reliable) for DS-rendered icons
+    var existing = dsLabel && anchors.find(function(a) {
+      return a.getAttribute('aria-label') === dsLabel;
     });
 
     if (existing) {
@@ -97,7 +93,6 @@ function patchFooterSocials(socials) {
       existing.target = '_blank';
       existing.rel = 'noopener noreferrer';
     } else if (socialRow) {
-      // Platform not in the design system — inject a new anchor
       var newAnchor = buildSocialAnchor(slug, entry.label, url);
       socialRow.appendChild(newAnchor);
     }
@@ -114,7 +109,7 @@ function initFooterSocials() {
 
       var attempts = 40;
       function tryPatch() {
-        if (document.querySelector('footer a img')) {
+        if (document.querySelector('footer a[aria-label]')) {
           patchFooterSocials(socials);
         } else if (attempts-- > 0) {
           setTimeout(tryPatch, 250);

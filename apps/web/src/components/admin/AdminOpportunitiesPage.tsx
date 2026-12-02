@@ -2006,7 +2006,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
               {extractSuccess && (
                 <div className="adm-extract-success">
                   <CheckCircle size={13} />
-                  Details extracted -- review the form below and edit as needed.
+                  Details extracted - review the form below and edit as needed.
                 </div>
               )}
             </div>
@@ -2216,11 +2216,11 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
               <label className="adm-field-label">Award / benefit description</label>
               <RichEditor value={form.benefit} onChange={v => update('benefit', v)} placeholder="What does the award include?" />
             </div>
-            <div className="adm-field">
+            {/* <div className="adm-field">
               <label className="adm-field-label">Value</label>
               <input className="adm-inp" placeholder="e.g. Full tuition + $1,200/mo stipend + travel allowance"
                 value={form.valueDescription} onChange={e => update('valueDescription', e.target.value)} />
-            </div>
+            </div> */}
             <div className="adm-field">
               <label className="adm-field-label">Tags</label>
               <div className="adm-tags-input-wrap">

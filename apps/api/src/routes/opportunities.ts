@@ -478,14 +478,14 @@ export async function opportunityRoutes(server: FastifyInstance) {
         const response = await anthropic.messages.create({
           model: 'claude-haiku-4-5-20251001',
           max_tokens: 4000,
-          messages: [{ role: 'user', content: `You are extracting opportunity/program details from a webpage to prefill an admin form. Extract as much as possible -- every field you fill saves the admin time. Be thorough.
+          messages: [{ role: 'user', content: `You are extracting opportunity/program details from a webpage to prefill an admin form. Extract as much as possible. Every field you fill saves the admin time. Be thorough.
 
 Source URL: ${url}
 
 Page content:
 ${pageText}
 
-Return a JSON object with ALL of these fields. Fill every field you can -- use reasonable inference when the page implies but doesn't explicitly state something. Only use null for fields with truly no information available.
+Return a JSON object with ALL of these fields. Fill every field you can. Use reasonable inference when the page implies but doesn't explicitly state something. Only use null for fields with truly no information available.
 
 {
   "title": "Program/opportunity name",
@@ -510,12 +510,12 @@ Return a JSON object with ALL of these fields. Fill every field you can -- use r
 
 IMPORTANT RULES:
 - Return ONLY the raw JSON object. No markdown fences, no explanation, no text before or after.
-- ALWAYS fill "about" with at least 2-3 rich HTML paragraphs. For job listings, describe the role, responsibilities, company, and work environment. For scholarships, describe the program history, benefits, and selection process. Synthesize information from the page -- do not just copy-paste.
+- ALWAYS fill "about" with at least 2-3 rich HTML paragraphs. For job listings, describe the role, responsibilities, company, and work environment. For scholarships, describe the program history, benefits, and selection process. Synthesize information from the page. Do not just copy-paste.
 - ALWAYS fill "whoItsFor" with HTML. Even if the page is vague, state what you can infer (e.g. "Open to professionals with experience in accounting" for a job listing).
 - ALWAYS fill "whatIsOffered" with HTML. For jobs: salary, benefits, growth opportunities. For scholarships: tuition, stipend, travel, etc.
-- ALWAYS fill "type" -- pick the closest match.
+- ALWAYS fill "type". Pick the closest match.
 - ALWAYS fill "tags" with at least 3-5 relevant tags.
-- ALWAYS fill "requiredDocuments" -- if not explicitly stated, infer standard requirements (jobs need CV + cover letter; scholarships need transcripts + essays + references).
+- ALWAYS fill "requiredDocuments". If not explicitly stated, infer standard requirements (jobs need CV + cover letter, scholarships need transcripts + essays + references).
 - For "summary", keep under 280 characters, plain text only.
 - For dates, use the current/upcoming year if only month and day are mentioned.
 - Do not fabricate specific numbers (like exact salary amounts or award values) unless stated on the page.` }],

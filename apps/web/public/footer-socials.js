@@ -80,8 +80,9 @@ function patchFooterSocials(socials) {
 
   socials.forEach(function(entry) {
     if (!entry.url || !entry.url.trim()) return;
-    var slug = SLUG_MAP[entry.platform] || entry.platform;
     var url = ensureProtocol(entry.url);
+    if (/^https?:\/\/?$/i.test(url)) return;
+    var slug = SLUG_MAP[entry.platform] || entry.platform;
 
     // Try to find existing anchor for this slug
     var existing = anchors.find(function(a) {
@@ -104,7 +105,7 @@ function patchFooterSocials(socials) {
 }
 
 function initFooterSocials() {
-  var apiBase = window.__apiBase || 'http://localhost:4000';
+  var apiBase = window.__apiBase || '';
   fetch(apiBase + '/api/v1/admin/settings/public')
     .then(function(r) { return r.ok ? r.json() : null; })
     .then(function(data) {

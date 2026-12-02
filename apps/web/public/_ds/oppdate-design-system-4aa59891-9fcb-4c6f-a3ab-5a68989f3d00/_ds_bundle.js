@@ -2210,7 +2210,6 @@
         {
           slug: "linkedin",
           label: "LinkedIn",
-          src: "https://unpkg.com/simple-icons@13.21.0/icons/linkedin.svg",
         },
         {
           slug: "instagram",

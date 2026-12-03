@@ -409,6 +409,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
     '/extract-from-url',
     { preHandler: [requireRole('staff_admin', 'manager_admin', 'super_admin')] },
     async (request, reply) => {
+      request.raw.setTimeout(60000)
       const { url } = request.body as { url?: string }
       if (!url || typeof url !== 'string') return badRequest(reply, 'URL is required.')
 

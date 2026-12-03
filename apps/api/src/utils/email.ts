@@ -768,6 +768,84 @@ export function subscriptionExpiredEmail(userName: string): EmailParams {
   };
 }
 
+export function premiumGrantedEmail(
+  userName: string,
+  plan: 'monthly' | 'yearly',
+  premiumUntil: Date,
+): EmailParams {
+  const planLabel = plan === 'yearly' ? '12 months' : '30 days'
+  const expiryStr = premiumUntil.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+
+  const body = `
+    <!-- Celebration hero -->
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,#1a1107 0%,#2d1a08 50%,#1a1107 100%);">
+      <tr><td style="padding:40px 36px 32px;text-align:center;">
+        <div style="font-size:48px;line-height:1;margin:0 0 16px;">&#9733;</div>
+        <p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;color:#e4b86a;line-height:1.3;">You are now Premium</p>
+        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#c4a060;">Congratulations, ${userName}! Full access has been unlocked.</p>
+      </td></tr>
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:28px 36px 32px;">
+      ${bodyText(`<p style="margin:0 0 20px;">We are thrilled to let you know that your OppDate account has been upgraded to <strong style="color:#c4881c;">Premium</strong>. This is on us -- enjoy every bit of it.</p>`)}
+
+      <!-- Plan details card -->
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid #e4b86a;border-radius:12px;overflow:hidden;margin:0 0 24px;">
+        <tr><td style="background:linear-gradient(135deg,#fdf8f0,#fef6e8);padding:20px 24px;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#a09070;padding:0 0 8px;">PLAN</td>
+              <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#a09070;padding:0 0 8px;text-align:right;">VALID UNTIL</td>
+            </tr>
+            <tr>
+              <td style="font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:700;color:#1a1107;">Premium (${planLabel})</td>
+              <td style="font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:700;color:#1a1107;text-align:right;">${expiryStr}</td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
+
+      ${bodyText(`<p style="margin:0 0 6px;font-weight:700;color:#1a1107;">What you now have access to:</p>`)}
+
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #ede8e1;border-radius:10px;overflow:hidden;margin:8px 0 24px;">
+        <tr>
+          <td style="padding:14px 20px;background:#fdf8f0;border-bottom:1px solid #ede8e1;">
+            <strong style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1a1107;">&#10003; Full opportunity listings</strong>
+            <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6b5840;">Access every scholarship, fellowship, grant, and program on the platform.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 20px;background:#ffffff;border-bottom:1px solid #ede8e1;">
+            <strong style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1a1107;">&#10003; Priority application support</strong>
+            <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6b5840;">Get hands-on help from the OppDate team throughout the application process.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 20px;background:#fdf8f0;border-bottom:1px solid #ede8e1;">
+            <strong style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1a1107;">&#10003; AI-powered recommendations</strong>
+            <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6b5840;">Smart matching that surfaces the most relevant opportunities for your profile.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:14px 20px;background:#ffffff;">
+            <strong style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1a1107;">&#10003; Deadline alerts and saved searches</strong>
+            <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#6b5840;">Never miss an opportunity with personalized reminders and search notifications.</p>
+          </td>
+        </tr>
+      </table>
+
+      ${bodyText(`<p style="margin:0;">Head to your dashboard to start exploring everything Premium has to offer.</p>`)}
+      ${ctaButton("Explore your dashboard", `${WEB_URL}/dashboard`)}
+    </td></tr></table>
+  `;
+
+  return {
+    to: "",
+    subject: "You have been upgraded to OppDate Premium!",
+    html: layout(`Congratulations, ${userName}! Your OppDate account has been upgraded to Premium.`, body),
+  };
+}
+
 export function adminInviteEmail(
   name: string,
   inviteLink: string,

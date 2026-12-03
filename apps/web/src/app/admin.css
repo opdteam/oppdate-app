@@ -413,7 +413,7 @@
 .adm-content {
   flex: 1 1 auto; min-width: 0;
   background: transparent;
-  overflow-y: auto; position: relative;
+  overflow-x: hidden; overflow-y: auto; position: relative;
 }
 
 /* page header */

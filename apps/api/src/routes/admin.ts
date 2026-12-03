@@ -9,7 +9,7 @@ import { requireRole, requireModule } from '../middleware/auth'
 import { setAdminAuthCookies, clearAdminAuthCookies } from '../utils/cookies'
 import argon2 from 'argon2'
 import crypto from 'crypto'
-import { sendEmail, applicationStatusEmail, adminInviteEmail, assignmentNotificationEmail } from '../utils/email'
+import { sendEmail, applicationStatusEmail, adminInviteEmail, assignmentNotificationEmail, premiumGrantedEmail } from '../utils/email'
 import { computeSlots } from './consultations'
 
 const LOGO_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
@@ -711,6 +711,14 @@ export async function adminRoutes(server: FastifyInstance) {
 
       if (!updated) return notFound(reply, 'User')
       await auditLog(admin.id, 'user.premium_toggle', 'user', id, { isPremium: body.data.isPremium, plan: body.data.plan }, request.ip)
+
+      if (body.data.isPremium && premiumUntil) {
+        const plan = body.data.plan === 'yearly' ? 'yearly' : 'monthly'
+        const emailData = premiumGrantedEmail(updated.name, plan, premiumUntil)
+        emailData.to = updated.email
+        sendEmail(emailData).catch(() => {})
+      }
+
       return ok(reply, updated)
     }
   )

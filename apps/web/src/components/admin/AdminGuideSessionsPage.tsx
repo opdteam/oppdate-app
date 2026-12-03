@@ -826,7 +826,7 @@ export function AdminGuideSessionsPage() {
       <InsightsStrip />
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16, alignItems: 'center' }}>
+      <div style={{ ...glass(), borderRadius: 14, padding: '14px 18px', display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16, alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search by name or slug..."

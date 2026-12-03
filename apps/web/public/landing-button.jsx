@@ -74,7 +74,8 @@
     className,
     ...rest
   }) {
-    const [focus, setFocus] = React.useState(false);
+    const [focus, setFocus] = React.useState(null); // null | 'name' | 'email'
+    const [name, setName] = React.useState("");
     const [email, setEmail] = React.useState("");
     const [state, setState] = React.useState("idle"); // idle | loading | success | error
     const [msg, setMsg] = React.useState("");
@@ -86,10 +87,12 @@
       if (!email.trim()) return;
       setState("loading");
       try {
+        const payload = { email: email.trim() };
+        if (name.trim()) payload.name = name.trim();
         const res = await fetch(API_BASE + "/api/v1/newsletter/subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim() }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json();
         if (res.ok) {
@@ -154,6 +157,28 @@
         {...rest}
       >
         <input
+          type="text"
+          aria-label="Name"
+          placeholder="Your name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onFocus={() => setFocus('name')}
+          onBlur={() => setFocus(null)}
+          disabled={state === "loading"}
+          style={{
+            flex: "0 1 120px",
+            minWidth: 80,
+            background: "transparent",
+            border: "none",
+            outline: "none",
+            color: "var(--text-on-dark)",
+            fontFamily: "var(--font-sans)",
+            fontSize: 14,
+            opacity: state === "loading" ? 0.6 : 1,
+          }}
+        />
+        <span style={{ width: 1, alignSelf: "stretch", margin: "8px 0", background: "rgba(255,249,244,0.15)" }} />
+        <input
           ref={inputRef}
           type="email"
           required
@@ -161,8 +186,8 @@
           placeholder={placeholder}
           value={email}
           onChange={(e) => { setEmail(e.target.value); if (state === "error") setState("idle"); }}
-          onFocus={() => setFocus(true)}
-          onBlur={() => setFocus(false)}
+          onFocus={() => setFocus('email')}
+          onBlur={() => setFocus(null)}
           disabled={state === "loading"}
           style={{
             flex: 1,

@@ -399,7 +399,9 @@ h1{font-size:24px;margin:0 0 12px}p{color:#666;line-height:1.6;margin:0}</style>
       .where(eq(schema.newsletterSubscribers.status, 'active'))
 
     const webUrl = process.env.WEB_URL || 'https://oppdate.app'
-    const apiUrl = process.env.API_URL || 'http://localhost:4000'
+    const proto = (request.headers['x-forwarded-proto'] || request.protocol || 'https') as string
+    const host = (request.headers['x-forwarded-host'] || request.hostname) as string
+    const apiUrl = process.env.API_URL || `${proto}://${host}`
     let sentCount = 0
 
     // Batch enqueue emails

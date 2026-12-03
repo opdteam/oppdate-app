@@ -7733,7 +7733,7 @@ button.adm-usr-btn-dangersolid:disabled { opacity: .4; cursor: not-allowed; poin
 
 /* --- ADMIN NEWSLETTER --- */
 
-.adm-news-wrap { padding: 0; min-height: 100%; }
+.adm-news-wrap { padding: 0; min-height: 100%; overflow: hidden; }
 .adm-news-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 26px 32px 18px;
@@ -7742,7 +7742,7 @@ button.adm-usr-btn-dangersolid:disabled { opacity: .4; cursor: not-allowed; poin
   position: sticky; top: 0; z-index: 10;
 }
 .adm-news-head h1 { font-size: 22px; font-weight: 700; color: var(--adm-t-hi); margin: 0; }
-.adm-news-body { padding: 24px 28px; }
+.adm-news-body { padding: 24px 28px; overflow: hidden; min-width: 0; }
 
 .adm-news-badge {
   display: inline-block; padding: 2px 10px; border-radius: 999px;
@@ -7970,7 +7970,7 @@ button.adm-usr-btn-dangersolid:disabled { opacity: .4; cursor: not-allowed; poin
 .adm-news-detail {
   background: rgba(28,12,3,0.72); backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid rgba(181,83,10,0.18); border-radius: 12px;
-  padding: 24px;
+  padding: 24px; overflow: hidden; min-width: 0;
 }
 .adm-news-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
 .adm-news-detail-head h2 { font-size: 20px; font-weight: 700; color: var(--adm-t-hi); margin: 0; }

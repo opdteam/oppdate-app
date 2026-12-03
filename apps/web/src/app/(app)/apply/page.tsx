@@ -1605,9 +1605,7 @@ const AP2_STAGES = [
   'Payment Confirmed',
   'Application Received',
   'Verifying Documents',
-  'Enhancing Application Materials',
-  'Pre-Application Setup',
-  'Application In Progress',
+  'Documents Verified',
   'Preparing Submission',
   'Application Submitted',
 ]

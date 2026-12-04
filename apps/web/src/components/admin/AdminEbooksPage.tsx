@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, extractApiError } from '@/lib/api'
 import { createPortal } from 'react-dom'
 import {
   Plus, ChevronLeft, X, Check, Edit3, EyeOff, Trash2, ArrowRight, ArrowLeft,
@@ -75,7 +75,7 @@ function apiEbookToUi(a: ApiEbook): Ebook {
     downloads: a.downloadCount,
     status: a.status === 'published' ? 'published' : 'unpublished',
     desc: a.description,
-    whatsInside: a.whatsInside.map(w => w.title),
+    whatsInside: Array.isArray(a.whatsInside) ? a.whatsInside.map(w => typeof w === 'string' ? w : w.title) : [],
     salesByDay: [],
     purchasers: [],
     coverImageUrl: a.coverImageUrl,
@@ -227,8 +227,8 @@ function useEbookForm(b: Ebook | null | undefined, bookId: string | null, onBack
       const res = await api.post<{ data: { url: string } }>('/api/v1/admin/ebook-cover-upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       setCoverUrl(res.data.data.url)
       setCoverName(file.name)
-    } catch {
-      setCoverError('Cover upload failed. Try again.')
+    } catch (e) {
+      setCoverError(extractApiError(e, 'Cover upload failed. Try again.'))
     } finally {
       setCoverUploading(false)
     }
@@ -244,8 +244,8 @@ function useEbookForm(b: Ebook | null | undefined, bookId: string | null, onBack
       setFileUrl(res.data.data.url)
       setFileName(file.name)
       setFileFormat(res.data.data.format === 'epub' ? 'epub' : 'pdf')
-    } catch {
-      setFileError('File upload failed. Try again.')
+    } catch (e) {
+      setFileError(extractApiError(e, 'File upload failed. Try again.'))
     } finally {
       setFileUploading(false)
     }
@@ -266,8 +266,10 @@ function useEbookForm(b: Ebook | null | undefined, bookId: string | null, onBack
   const buildPayload = (overrideStatus?: 'draft' | 'published') => {
     const stdCents = Math.round(parseFloat(standardPrice) * 100)
     const premCents = Math.round(parseFloat(premiumPrice) * 100)
+    const slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     return {
       title: title.trim(),
+      slug,
       author: author.trim(),
       pageCount: pageCount ? parseInt(pageCount) : undefined,
       category,
@@ -279,7 +281,7 @@ function useEbookForm(b: Ebook | null | undefined, bookId: string | null, onBack
       priceUsd: stdCents,
       premiumPriceUsd: premiumPrice ? premCents : undefined,
       lsVariantId: lsVariantId.trim() || undefined,
-      status: overrideStatus ?? status,
+      status: (overrideStatus ?? status) === 'draft' ? 'unpublished' as const : 'published' as const,
     }
   }
 
@@ -306,8 +308,8 @@ function useEbookForm(b: Ebook | null | undefined, bookId: string | null, onBack
       }
       await queryClient.invalidateQueries({ queryKey: ['admin-ebooks'] })
       onBack()
-    } catch {
-      setError('Save failed. Please try again.')
+    } catch (e) {
+      setError(extractApiError(e, 'Save failed. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -950,6 +952,7 @@ export function AdminEbooksPage() {
   const [salesId, setSalesId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalKind>(null)
   const [modalData, setModalData] = useState<string | null>(null)
+  const [actionError, setActionError] = useState('')
 
   const { data: apiData, isLoading } = useQuery<{ data: ApiEbook[]; total: number }>({
     queryKey: ['admin-ebooks'],
@@ -960,12 +963,14 @@ export function AdminEbooksPage() {
 
   const unpublishMutation = useMutation({
     mutationFn: (id: string) => api.patch(`/api/v1/admin/ebooks/${id}`, { status: 'unpublished' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-ebooks'] }),
+    onSuccess: () => { setActionError(''); queryClient.invalidateQueries({ queryKey: ['admin-ebooks'] }) },
+    onError: (e) => setActionError(extractApiError(e, 'Failed to unpublish ebook.')),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/admin/ebooks/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-ebooks'] }),
+    onSuccess: () => { setActionError(''); queryClient.invalidateQueries({ queryKey: ['admin-ebooks'] }) },
+    onError: (e) => setActionError(extractApiError(e, 'Failed to delete ebook.')),
   })
 
   const handleEdit = useCallback((id: string) => { setEditingId(id); setView('form') }, [])
@@ -1000,6 +1005,12 @@ export function AdminEbooksPage() {
           </div>
         )}
       </div>
+      {actionError && (
+        <div style={{ margin: '0 0 12px', padding: '10px 14px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 8, color: '#ef4444', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <AlertTriangle size={14} /> {actionError}
+          <button onClick={() => setActionError('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 2 }}><X size={14} /></button>
+        </div>
+      )}
       <div className="adm-ebk-content">
         {!isMobile && view === 'grid' && (
           <GridView

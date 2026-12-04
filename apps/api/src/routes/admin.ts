@@ -1967,6 +1967,7 @@ export async function adminRoutes(server: FastifyInstance) {
           pageCount: z.number().int().min(1).nullable().optional(),
           category: z.string().max(255).nullable().optional(),
           whatsInside: z.array(z.object({ title: z.string(), description: z.string().optional().default('') })).optional(),
+          fileFormat: z.enum(['pdf', 'epub']).optional(),
           lsVariantId: z.string().max(255).nullable().optional(),
           status: z.enum(['published', 'unpublished']).optional(),
         })
@@ -2005,6 +2006,7 @@ export async function adminRoutes(server: FastifyInstance) {
           pageCount: z.number().int().min(1).nullable().optional(),
           category: z.string().max(255).nullable().optional(),
           whatsInside: z.array(z.object({ title: z.string(), description: z.string().optional().default('') })).optional(),
+          fileFormat: z.enum(['pdf', 'epub']).optional(),
           lsVariantId: z.string().max(255).nullable().optional(),
           status: z.enum(['published', 'unpublished']).optional(),
         })

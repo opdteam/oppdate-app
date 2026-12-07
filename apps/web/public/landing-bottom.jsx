@@ -350,8 +350,8 @@ function ServiceCard({ label, title, body, img, alt, area, lead, href }) {
         position: "relative",
         display: "flex",
         flexDirection: "column",
-        minHeight: lead ? 520 : 248,
-        padding: lead ? 24 : 20,
+        minHeight: lead ? 300 : 150,
+        padding: lead ? 20 : 16,
         borderRadius: "var(--radius-lg)",
         border: "1px solid var(--line-on-dark)",
         background: "rgba(255,249,244,0.04)",
@@ -387,8 +387,8 @@ function ServiceCard({ label, title, body, img, alt, area, lead, href }) {
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "space-between",
-          gap: 20,
-          marginTop: 20,
+          gap: 12,
+          marginTop: 10,
         }}
       >
         <span className="svc-copy" style={{ minWidth: 0 }}>
@@ -408,12 +408,12 @@ function ServiceCard({ label, title, body, img, alt, area, lead, href }) {
           <span
             style={{
               display: "block",
-              marginTop: 8,
+              marginTop: 6,
               fontFamily: "var(--font-serif)",
               fontWeight: 600,
               fontSize: lead
-                ? "var(--type-h2-split-size)"
-                : "var(--type-h3-size)",
+                ? "var(--type-h3-size)"
+                : 20,
               lineHeight: 1.15,
               color: "var(--text-on-dark)",
             }}
@@ -424,10 +424,10 @@ function ServiceCard({ label, title, body, img, alt, area, lead, href }) {
             className="svc-body"
             style={{
               display: "block",
-              marginTop: 10,
+              marginTop: 6,
               fontFamily: "var(--font-sans)",
-              fontSize: lead ? 16 : 14,
-              lineHeight: 1.55,
+              fontSize: lead ? 14 : 13,
+              lineHeight: 1.5,
               color: "var(--text-on-dark-quiet)",
               maxWidth: lead ? "52ch" : "38ch",
             }}
@@ -439,8 +439,8 @@ function ServiceCard({ label, title, body, img, alt, area, lead, href }) {
           className="om-step-arrow"
           style={{
             flex: "none",
-            width: 44,
-            height: 44,
+            width: 38,
+            height: 38,
             borderRadius: "var(--radius-pill)",
             display: "flex",
             alignItems: "center",
@@ -529,8 +529,8 @@ function Services() {
           overflow: "hidden",
         }}
       >
-        <div className="wrap" style={{ padding: "120px var(--container-pad)" }}>
-          <Eyebrow tone="gold" style={{ marginBottom: 16 }}>
+        <div className="wrap" style={{ padding: "56px var(--container-pad)" }}>
+          <Eyebrow tone="gold" style={{ marginBottom: 12 }}>
             Services
           </Eyebrow>
           <h2 style={{ color: "var(--text-on-dark)", maxWidth: "20ch" }}>
@@ -543,8 +543,8 @@ function Services() {
               gridTemplateColumns: "minmax(0,1.25fr) minmax(0,1fr)",
               gridTemplateRows: "auto auto",
               gridTemplateAreas: '"lead a" "lead b"',
-              gap: 20,
-              marginTop: 48,
+              gap: 12,
+              marginTop: 22,
             }}
           >
             {SERVICES.map((s) => (

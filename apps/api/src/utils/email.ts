@@ -780,7 +780,7 @@ export function premiumGrantedEmail(
     <!-- Celebration hero -->
     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:linear-gradient(135deg,#1a1107 0%,#2d1a08 50%,#1a1107 100%);">
       <tr><td style="padding:40px 36px 32px;text-align:center;">
-        <div style="font-size:48px;line-height:1;margin:0 0 16px;">&#9733;</div>
+        <div style="font-size:48px;line-height:1;margin:0 0 16px;color:#e4b86a;">&#9733;</div>
         <p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;color:#e4b86a;line-height:1.3;">You are now Premium</p>
         <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#c4a060;">Congratulations, ${userName}! Full access has been unlocked.</p>
       </td></tr>

@@ -362,18 +362,18 @@ function OpportunityCard({
           <div className="r-opp-tags" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
             {displayTags.slice(0, 3).map(t => (
               <span key={t} className="r-opp-tag" style={{
-                display: 'inline-flex', alignItems: 'center',
-                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, lineHeight: 1,
-                padding: '3px 10px', borderRadius: 999,
-                background: 'rgba(122,45,5,0.06)', border: '1px solid rgba(122,45,5,0.15)', color: '#7A2D05',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, lineHeight: 1,
+                padding: '4px 10px', borderRadius: 999,
+                background: 'rgb(196,136,28)', color: '#fff',
               }}>{t}</span>
             ))}
             {displayTags.length > 3 && (
               <span className="r-opp-tag" style={{
-                display: 'inline-flex', alignItems: 'center',
-                fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 500, lineHeight: 1,
-                padding: '3px 10px', borderRadius: 999,
-                background: 'rgba(122,45,5,0.06)', border: '1px solid rgba(122,45,5,0.15)', color: '#7A2D05',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, lineHeight: 1,
+                padding: '4px 10px', borderRadius: 999,
+                background: 'transparent', border: '1px solid rgb(196,136,28)', color: 'rgb(196,136,28)',
               }}>+{displayTags.length - 3} more</span>
             )}
           </div>

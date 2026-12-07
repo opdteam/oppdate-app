@@ -647,9 +647,9 @@
             className="co-glass-letter"
             style={{
               position: 'relative',
-              maxWidth: 900,
+              maxWidth: 1100,
               width: '100%',
-              padding: '40px 56px 36px',
+              padding: '40px 64px 36px',
               borderRadius: 'var(--radius-lg)',
               background: 'rgba(255,252,248,0.07)',
               backdropFilter: 'blur(28px)',
@@ -671,7 +671,7 @@
 
             <Eyebrow tone="gold" style={{ marginBottom: 18, position: 'relative', zIndex: 1 }}>A note from our founder</Eyebrow>
 
-            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(17px, 2vw, 22px)', lineHeight: 1.7, color: 'rgba(255,249,244,0.92)', margin: '0 auto', position: 'relative', zIndex: 1 }}>
+            <p style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(17px, 1.8vw, 20px)', lineHeight: 1.65, color: 'rgba(255,249,244,0.92)', margin: '0 auto', position: 'relative', zIndex: 1 }}>
               <GoldHighlight revealed={revealed} delay={400}>You are capable.</GoldHighlight>{' '}
               You need a system built to prove it, so we built one dedicated
               space for you to spot, prepare for, and win your next big opportunity.

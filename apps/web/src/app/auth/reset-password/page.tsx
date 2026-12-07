@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useMemo, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { AuthField } from '@/components/auth/AuthField'
+import { api, extractApiError } from '@/lib/api'
 
 function getStrength(pw: string): number {
   if (!pw) return 0
@@ -19,25 +20,33 @@ function getStrength(pw: string): number {
 const STRENGTH_LABEL = ['', 'Weak', 'Fair', 'Good', 'Strong']
 const STRENGTH_COLOR = ['', 'var(--auth-error)', '#C77B1A', '#8B9A2B', '#3A8C4A']
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const token = searchParams.get('token')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
 
   const strength = useMemo(() => getStrength(password), [password])
   const mismatch = confirm.length > 0 && password !== confirm
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (loading || password.length < 8 || mismatch || !confirm) return
+    if (loading || password.length < 8 || mismatch || !confirm || !token) return
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    setError('')
+    try {
+      await api.post('/api/v1/auth/reset-password', { token, newPassword: password })
       setDone(true)
       setTimeout(() => router.push('/auth/login'), 2000)
-    }, 1200)
+    } catch (err) {
+      setError(extractApiError(err, 'Password reset failed. The link may have expired.'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (done) {
@@ -117,12 +126,21 @@ export default function ResetPasswordPage() {
             </p>
           )}
 
+          {error && (
+            <p className="auth-error-msg" style={{ marginTop: 6 }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
             className={'auth-btn-primary' + (loading ? ' loading' : '')}
             aria-busy={loading}
-            disabled={password.length < 8 || mismatch || !confirm}
-            style={password.length < 8 || mismatch || !confirm ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+            disabled={password.length < 8 || mismatch || !confirm || !token}
+            style={password.length < 8 || mismatch || !confirm || !token ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
           >
             {loading ? <span className="auth-spinner" /> : 'Reset password'}
           </button>
@@ -133,5 +151,13 @@ export default function ResetPasswordPage() {
         </form>
       </div>
     </AuthCard>
+  )
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense>
+      <ResetPasswordForm />
+    </Suspense>
   )
 }

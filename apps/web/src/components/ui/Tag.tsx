@@ -11,7 +11,7 @@ export function Tag({ accent = false, children, className }: TagProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-pill px-[11px] py-[5px] font-sans text-xs font-medium leading-none border-0',
+        'inline-flex items-center gap-[5px] rounded-pill px-[10px] py-[4px] font-sans text-[13px] font-semibold leading-none border-0',
         accent
           ? 'bg-ginger-light text-ginger-deep'
           : 'bg-warning text-white',

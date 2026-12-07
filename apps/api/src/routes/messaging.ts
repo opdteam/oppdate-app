@@ -6,7 +6,7 @@ import { ok, created, notFound, forbidden, badRequest } from '../utils/response'
 import { requireAuth, requireRole } from '../middleware/auth'
 import { requirePremium } from '../middleware/auth'
 import { WebSocket } from 'ws'
-import { enqueueEmail } from '../jobs/queue'
+import { enqueueEmail, enqueueNotification } from '../jobs/queue'
 import { newMessageEmail } from '../utils/email'
 import { runGuideChat } from './ai'
 
@@ -418,6 +418,16 @@ export async function messagingRoutes(server: FastifyInstance) {
         const email = newMessageEmail(threadUser.name)
         email.to = threadUser.email
         await enqueueEmail(email)
+      }
+      if (threadUser && prefs.inapp_messages !== false) {
+        enqueueNotification({
+          userId: thread.userId,
+          type: 'new_message',
+          title: 'New message from OppDate team',
+          body: typeof message.content === 'string' ? message.content.slice(0, 120) : 'You have a new message.',
+          referenceId: threadId,
+          referenceType: 'thread',
+        }).catch(() => {})
       }
     } else if (thread.assignedTo) {
       broadcastToUser(thread.assignedTo, { type: 'new_message', threadId, message })

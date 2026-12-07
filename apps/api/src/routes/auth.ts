@@ -610,12 +610,20 @@ export async function authRoutes(server: FastifyInstance) {
       const payload = request.user as { id: string };
 
       const [user] = await db
-        .select({ id: schema.users.id })
+        .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email, preferences: schema.users.preferences })
         .from(schema.users)
         .where(eq(schema.users.id, payload.id))
         .limit(1);
 
       if (!user) return notFound(reply, "User");
+
+      // Send security alert before deleting (fire-and-forget)
+      const delPrefs = (user.preferences as Record<string, unknown>) ?? {};
+      if (delPrefs.email_security !== false) {
+        const email = securityAlertEmail(user.name, "Your account has been permanently deleted");
+        email.to = user.email;
+        enqueueEmail(email).catch(() => {});
+      }
 
       await db.delete(schema.users).where(eq(schema.users.id, payload.id));
 
@@ -779,6 +787,15 @@ export async function authRoutes(server: FastifyInstance) {
     await db
       .delete(schema.refreshTokens)
       .where(eq(schema.refreshTokens.userId, payload.userId));
+
+    // Security alert email
+    const resetUser = rows[0] as { name: string; email: string; preferences: Record<string, unknown> | null };
+    const resetPrefs = (resetUser.preferences as Record<string, unknown>) ?? {};
+    if (resetPrefs.email_security !== false) {
+      const email = securityAlertEmail(resetUser.name, "Your password was reset via a recovery link");
+      email.to = resetUser.email;
+      enqueueEmail(email).catch(() => {});
+    }
 
     return ok(reply, null, "Password reset successfully. Please log in again.");
   });

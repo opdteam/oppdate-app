@@ -8,7 +8,6 @@ import {
   User,
   Shield,
   Bell,
-  Globe,
   Eye,
   EyeOff,
   Monitor,
@@ -891,122 +890,6 @@ function PrefChip({ label, selected, onClick }: { label: string; selected: boole
   )
 }
 
-function PreferencesCard({ mob, user, onUserUpdate }: {
-  mob?: boolean
-  user: ApiUser | null
-  onUserUpdate: (u: ApiUser) => void
-}) {
-  const prefs = (user?.preferences ?? {}) as UserPreferences
-  const [role, setRole] = useState<number | null>(typeof prefs.role === 'number' ? prefs.role : null)
-  const [interests, setInterests] = useState<number[]>(Array.isArray(prefs.interests) ? prefs.interests : [])
-  const [goal, setGoal] = useState<number | null>(typeof prefs.goal === 'number' ? prefs.goal : null)
-  const [country, setCountry] = useState(prefs.country || '')
-  const [nationality, setNationality] = useState(prefs.nationality || '')
-  const [saving, setSaving] = useState(false)
-  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-
-  const toggleInterest = (i: number) => {
-    setInterests(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])
-  }
-
-  const handleSave = async () => {
-    setSaving(true)
-    setStatus(null)
-    try {
-      await api.patch('/api/v1/auth/me/preferences', {
-        role,
-        interests,
-        goal,
-        country: country || undefined,
-        nationality: nationality || undefined,
-      })
-      const updated = { ...user!, preferences: { ...prefs, role, interests, goal, country, nationality } }
-      onUserUpdate(updated)
-      setStatus({ type: 'success', text: 'Preferences saved.' })
-    } catch {
-      setStatus({ type: 'error', text: 'Failed to save. Please try again.' })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const selectStyle: React.CSSProperties = {
-    width: '100%', height: 42, padding: '0 14px',
-    borderRadius: 10, border: '1px solid var(--app-hairline)',
-    background: 'rgba(255,255,255,0.6)',
-    fontFamily: 'var(--font-sans)', fontSize: 14,
-    outline: 'none', boxSizing: 'border-box', cursor: 'pointer',
-  }
-
-  return (
-    <Card heading="Opportunity preferences" mob={mob}>
-      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--app-text-sec)', display: 'block', marginBottom: 18 }}>
-        These preferences help our AI recommend relevant opportunities. Update them anytime.
-      </span>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div>
-          <Label>I am a...</Label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {PREF_ROLES.map((r, i) => (
-              <PrefChip key={r} label={r} selected={role === i} onClick={() => setRole(role === i ? null : i)} />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <Label>Opportunity interests</Label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {PREF_INTERESTS.map((r, i) => (
-              <PrefChip key={r} label={r} selected={interests.includes(i)} onClick={() => toggleInterest(i)} />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <Label>Primary goal</Label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {PREF_GOALS.map((r, i) => (
-              <PrefChip key={r} label={r} selected={goal === i} onClick={() => setGoal(goal === i ? null : i)} />
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <Label>Country of residence</Label>
-          <select
-            value={country}
-            onChange={e => setCountry(e.target.value)}
-            style={{ ...selectStyle, color: country ? 'var(--app-ink)' : 'var(--app-helper)' }}
-          >
-            <option value="">Select a country</option>
-            {PREF_COUNTRIES.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <Label>Nationality</Label>
-          <select
-            value={nationality}
-            onChange={e => setNationality(e.target.value)}
-            style={{ ...selectStyle, color: nationality ? 'var(--app-ink)' : 'var(--app-helper)' }}
-          >
-            <option value="">Select a country</option>
-            {PREF_COUNTRIES.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {status && <StatusMsg type={status.type} text={status.text} />}
-      <SaveButton onClick={handleSave} loading={saving}>Save preferences</SaveButton>
-    </Card>
-  )
-}
-
 // ============================================================
 // Profile Tab
 // ============================================================
@@ -1018,13 +901,18 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
   onGlobalUserUpdate: () => void
 }) {
   const qc = useQueryClient()
+  const prefs = (user?.preferences ?? {}) as UserPreferences
   const [name, setName] = useState(user?.name || '')
-  const [location, setLocation] = useState(user?.preferences?.location || '')
-  const [bio, setBio] = useState(user?.preferences?.bio || '')
-  const [fieldOfStudy, setFieldOfStudy] = useState(user?.preferences?.fieldOfStudy || '')
-  const [educationLevel, setEducationLevel] = useState(user?.preferences?.educationLevel || '')
+  const [bio, setBio] = useState(prefs.bio || '')
+  const [fieldOfStudy, setFieldOfStudy] = useState(prefs.fieldOfStudy || '')
+  const [role, setRole] = useState<number | null>(typeof prefs.role === 'number' ? prefs.role : null)
+  const [interests, setInterests] = useState<number[]>(Array.isArray(prefs.interests) ? prefs.interests : [])
+  const [goal, setGoal] = useState<number | null>(typeof prefs.goal === 'number' ? prefs.goal : null)
+  const [country, setCountry] = useState(prefs.country || '')
+  const [nationality, setNationality] = useState(prefs.nationality || '')
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const toggleInterest = (i: number) => setInterests(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user?.avatarUrl || null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -1065,15 +953,25 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
     setSaving(true)
     setStatus(null)
     try {
-      const res = await api.patch<{ data: ApiUser }>('/api/v1/auth/me', {
-        name: name.trim(),
-        bio: bio.trim(),
-        location: location.trim(),
-        fieldOfStudy: fieldOfStudy.trim(),
-        educationLevel: educationLevel.trim(),
-      })
-      const updated = res.data?.data
-      if (updated) onUserUpdate({ ...user!, ...updated })
+      const [profileRes] = await Promise.all([
+        api.patch<{ data: ApiUser }>('/api/v1/auth/me', {
+          name: name.trim(),
+          bio: bio.trim(),
+          fieldOfStudy: fieldOfStudy.trim(),
+        }),
+        api.patch('/api/v1/auth/me/preferences', {
+          role,
+          interests,
+          goal,
+          country: country || undefined,
+          nationality: nationality || undefined,
+        }),
+      ])
+      const updated = profileRes.data?.data
+      if (updated) {
+        const merged = { ...user!, ...updated, preferences: { ...updated.preferences, role, interests, goal, country, nationality } }
+        onUserUpdate(merged)
+      }
       onGlobalUserUpdate()
       setStatus({ type: 'success', text: 'Profile saved.' })
     } catch {
@@ -1081,6 +979,14 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
     } finally {
       setSaving(false)
     }
+  }
+
+  const prefSelectStyle: React.CSSProperties = {
+    width: '100%', height: 42, padding: '0 14px',
+    borderRadius: 10, border: '1px solid var(--app-hairline)',
+    background: 'rgba(255,255,255,0.6)',
+    fontFamily: 'var(--font-sans)', fontSize: 14,
+    outline: 'none', boxSizing: 'border-box', cursor: 'pointer',
   }
 
   const sz = mob ? 60 : 72
@@ -1175,34 +1081,33 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
               Changing your email requires verification.
             </span>
           </div>
-          <div>
-            <Label>Location</Label>
-            <FieldInput
-              value={location}
-              onChange={setLocation}
-              placeholder="e.g. Lagos, Nigeria"
-              prefix={<Globe size={16} style={{ color: 'var(--app-helper)' }} />}
-            />
-          </div>
-          <div>
-            <Label>Education level</Label>
-            <select
-              value={educationLevel}
-              onChange={e => setEducationLevel(e.target.value)}
-              style={{
-                width: '100%', height: 42, padding: '0 14px',
-                borderRadius: 10, border: '1px solid var(--app-hairline)',
-                background: 'rgba(255,255,255,0.6)',
-                fontFamily: 'var(--font-sans)', fontSize: 14, color: educationLevel ? 'var(--app-ink)' : 'var(--app-helper)',
-                outline: 'none', boxSizing: 'border-box', cursor: 'pointer',
-              }}
-            >
-              <option value="">Select education level</option>
-              <option value="Undergraduate Student">Undergraduate Student</option>
-              <option value="Postgraduate Student (Master's)">Postgraduate Student (Master's)</option>
-              <option value="PhD / Research Student">PhD / Research Student</option>
-              <option value="Other">Other</option>
-            </select>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <div style={{ flex: 1 }}>
+              <Label>Country of residence</Label>
+              <select
+                value={country}
+                onChange={e => setCountry(e.target.value)}
+                style={{ ...prefSelectStyle, color: country ? 'var(--app-ink)' : 'var(--app-helper)' }}
+              >
+                <option value="">Select country</option>
+                {PREF_COUNTRIES.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div style={{ flex: 1 }}>
+              <Label>Nationality</Label>
+              <select
+                value={nationality}
+                onChange={e => setNationality(e.target.value)}
+                style={{ ...prefSelectStyle, color: nationality ? 'var(--app-ink)' : 'var(--app-helper)' }}
+              >
+                <option value="">Select country</option>
+                {PREF_COUNTRIES.map(c => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div>
             <Label>Field of study</Label>
@@ -1233,11 +1138,41 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
           </div>
         </div>
 
+        <div style={{ height: 1, background: 'var(--app-hairline)', margin: '8px 0' }} />
+        <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--app-text-sec)', display: 'block', marginBottom: 4 }}>
+          These preferences help our AI recommend relevant opportunities.
+        </span>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div>
+            <Label>I am a...</Label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {PREF_ROLES.map((r, i) => (
+                <PrefChip key={r} label={r} selected={role === i} onClick={() => setRole(role === i ? null : i)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <Label>Opportunity interests</Label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {PREF_INTERESTS.map((r, i) => (
+                <PrefChip key={r} label={r} selected={interests.includes(i)} onClick={() => toggleInterest(i)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <Label>Primary goal</Label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {PREF_GOALS.map((r, i) => (
+                <PrefChip key={r} label={r} selected={goal === i} onClick={() => setGoal(goal === i ? null : i)} />
+              ))}
+            </div>
+          </div>
+        </div>
+
         {status && <StatusMsg type={status.type} text={status.text} />}
         <SaveButton onClick={handleSave} loading={saving}>Save changes</SaveButton>
       </Card>
-
-      <PreferencesCard mob={mob} user={user} onUserUpdate={onUserUpdate} />
 
       <Card heading="Danger Zone" danger mob={mob}>
         <div className="r-profile-danger" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>

@@ -822,6 +822,192 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
 }
 
 // ============================================================
+// Preferences Card — editable onboarding choices
+// ============================================================
+
+const PREF_ROLES = [
+  'Undergraduate Student',
+  "Postgraduate Student (Master's)",
+  'PhD / Research Student',
+  'Internship Seeker',
+  'Job Seeker',
+  'Early-Career Professional',
+]
+
+const PREF_INTERESTS = [
+  'Scholarships',
+  'Internships',
+  'Jobs',
+  'Fellowships',
+  'Training & Bootcamps',
+  'Research Grants',
+]
+
+const PREF_GOALS = [
+  'Fund My Education',
+  'Relocate Internationally',
+  'Pursue Fellowship or Research',
+  'Explore Opportunities',
+  'Land Internship or Graduate Role',
+  'Advance My Career',
+]
+
+const PREF_COUNTRIES = [
+  'Afghanistan', 'Albania', 'Algeria', 'Angola', 'Argentina', 'Australia',
+  'Austria', 'Bangladesh', 'Belgium', 'Bolivia', 'Brazil', 'Cameroon',
+  'Canada', 'Chile', 'China', 'Colombia', 'Congo (DRC)', "Cote d'Ivoire",
+  'Denmark', 'Ecuador', 'Egypt', 'Ethiopia', 'Finland', 'France',
+  'Germany', 'Ghana', 'Greece', 'India', 'Indonesia', 'Iran', 'Iraq',
+  'Ireland', 'Israel', 'Italy', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya',
+  'Lebanon', 'Libya', 'Malaysia', 'Mali', 'Mexico', 'Morocco', 'Mozambique',
+  'Myanmar', 'Nepal', 'Netherlands', 'New Zealand', 'Niger', 'Nigeria',
+  'Norway', 'Pakistan', 'Peru', 'Philippines', 'Poland', 'Portugal',
+  'Romania', 'Russia', 'Rwanda', 'Saudi Arabia', 'Senegal', 'Sierra Leone',
+  'Singapore', 'Somalia', 'South Africa', 'South Korea', 'South Sudan',
+  'Spain', 'Sri Lanka', 'Sudan', 'Sweden', 'Switzerland', 'Syria',
+  'Tanzania', 'Thailand', 'Tunisia', 'Turkey', 'Uganda', 'Ukraine',
+  'United Kingdom', 'United States', 'Venezuela', 'Vietnam', 'Yemen',
+  'Zambia', 'Zimbabwe',
+]
+
+function PrefChip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: 5,
+        height: 32, padding: '0 14px', borderRadius: 999,
+        border: selected ? '1.5px solid #7A2D05' : '1px solid var(--app-hairline)',
+        background: selected ? 'rgba(122,45,5,0.08)' : 'transparent',
+        color: selected ? '#7A2D05' : 'var(--app-ink-body)',
+        fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: selected ? 600 : 400,
+        cursor: 'pointer', transition: 'all 150ms ease',
+      }}
+    >
+      {selected && <Check size={12} strokeWidth={3} />}
+      {label}
+    </button>
+  )
+}
+
+function PreferencesCard({ mob, user, onUserUpdate }: {
+  mob?: boolean
+  user: ApiUser | null
+  onUserUpdate: (u: ApiUser) => void
+}) {
+  const prefs = (user?.preferences ?? {}) as UserPreferences
+  const [role, setRole] = useState<number | null>(typeof prefs.role === 'number' ? prefs.role : null)
+  const [interests, setInterests] = useState<number[]>(Array.isArray(prefs.interests) ? prefs.interests : [])
+  const [goal, setGoal] = useState<number | null>(typeof prefs.goal === 'number' ? prefs.goal : null)
+  const [country, setCountry] = useState(prefs.country || '')
+  const [nationality, setNationality] = useState(prefs.nationality || '')
+  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const toggleInterest = (i: number) => {
+    setInterests(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    setStatus(null)
+    try {
+      await api.patch('/api/v1/auth/me/preferences', {
+        role,
+        interests,
+        goal,
+        country: country || undefined,
+        nationality: nationality || undefined,
+      })
+      const updated = { ...user!, preferences: { ...prefs, role, interests, goal, country, nationality } }
+      onUserUpdate(updated)
+      setStatus({ type: 'success', text: 'Preferences saved.' })
+    } catch {
+      setStatus({ type: 'error', text: 'Failed to save. Please try again.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const selectStyle: React.CSSProperties = {
+    width: '100%', height: 42, padding: '0 14px',
+    borderRadius: 10, border: '1px solid var(--app-hairline)',
+    background: 'rgba(255,255,255,0.6)',
+    fontFamily: 'var(--font-sans)', fontSize: 14,
+    outline: 'none', boxSizing: 'border-box', cursor: 'pointer',
+  }
+
+  return (
+    <Card heading="Opportunity preferences" mob={mob}>
+      <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--app-text-sec)', display: 'block', marginBottom: 18 }}>
+        These preferences help our AI recommend relevant opportunities. Update them anytime.
+      </span>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div>
+          <Label>I am a...</Label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {PREF_ROLES.map((r, i) => (
+              <PrefChip key={r} label={r} selected={role === i} onClick={() => setRole(role === i ? null : i)} />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Opportunity interests</Label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {PREF_INTERESTS.map((r, i) => (
+              <PrefChip key={r} label={r} selected={interests.includes(i)} onClick={() => toggleInterest(i)} />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Primary goal</Label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {PREF_GOALS.map((r, i) => (
+              <PrefChip key={r} label={r} selected={goal === i} onClick={() => setGoal(goal === i ? null : i)} />
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Country of residence</Label>
+          <select
+            value={country}
+            onChange={e => setCountry(e.target.value)}
+            style={{ ...selectStyle, color: country ? 'var(--app-ink)' : 'var(--app-helper)' }}
+          >
+            <option value="">Select a country</option>
+            {PREF_COUNTRIES.map(c => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <Label>Nationality</Label>
+          <select
+            value={nationality}
+            onChange={e => setNationality(e.target.value)}
+            style={{ ...selectStyle, color: nationality ? 'var(--app-ink)' : 'var(--app-helper)' }}
+          >
+            <option value="">Select a country</option>
+            {PREF_COUNTRIES.map(c => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {status && <StatusMsg type={status.type} text={status.text} />}
+      <SaveButton onClick={handleSave} loading={saving}>Save preferences</SaveButton>
+    </Card>
+  )
+}
+
+// ============================================================
 // Profile Tab
 // ============================================================
 
@@ -1050,6 +1236,8 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
         {status && <StatusMsg type={status.type} text={status.text} />}
         <SaveButton onClick={handleSave} loading={saving}>Save changes</SaveButton>
       </Card>
+
+      <PreferencesCard mob={mob} user={user} onUserUpdate={onUserUpdate} />
 
       <Card heading="Danger Zone" danger mob={mob}>
         <div className="r-profile-danger" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>

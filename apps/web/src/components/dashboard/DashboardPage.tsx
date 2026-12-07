@@ -1428,7 +1428,7 @@ function SetupChecklist({ user, docs, saved, apps }: {
   }, [])
 
   const steps: ChecklistStep[] = [
-    { key: 'profile',  label: 'Complete your profile',        href: '/profile',      done: !!(user?.name) },
+    { key: 'profile',  label: 'Complete your profile',        href: '/profile',      done: !!(user?.name && user?.preferences?.location && user?.preferences?.educationLevel && user?.preferences?.fieldOfStudy) },
     { key: 'document', label: 'Upload your first document',   href: '/credentials',  done: docs.length > 0 },
     { key: 'browse',   label: 'Browse and save an opportunity', href: '/opportunities', done: saved.length > 0 },
     { key: 'apply',    label: 'Start your first application', href: '/opportunities', done: apps.length > 0 },

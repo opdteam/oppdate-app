@@ -719,7 +719,7 @@ export async function authRoutes(server: FastifyInstance) {
       "If an account exists with that email, a reset link has been sent.";
 
     const [user] = await db
-      .select({ id: schema.users.id, name: schema.users.name, passwordHash: schema.users.passwordHash })
+      .select({ id: schema.users.id, name: schema.users.name, role: schema.users.role, passwordHash: schema.users.passwordHash })
       .from(schema.users)
       .where(eq(schema.users.email, email.toLowerCase()))
       .limit(1);
@@ -734,7 +734,9 @@ export async function authRoutes(server: FastifyInstance) {
     );
 
     const webUrl = process.env.WEB_URL || "http://localhost:3000";
-    const resetLink = `${webUrl}/reset-password?token=${resetToken}`;
+    const isAdmin = ["staff_admin", "manager_admin", "super_admin"].includes(user.role);
+    const resetPath = isAdmin ? "admin/reset-password" : "auth/reset-password";
+    const resetLink = `${webUrl}/${resetPath}?token=${resetToken}`;
 
     await sendPasswordResetEmail(email, user.name, resetLink);
 

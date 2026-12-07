@@ -48,6 +48,7 @@ function LandingPage() {
       <OMS.CredentialLibrary />
       <OMS.FeatureHighlights />
       <OMS.HowItWorks />
+      <OMS.GlobalReachMap />
       <OMS.BottomOfPage />
       <CursorBadge label="OppDate" />
       <BackToTop />
@@ -60,7 +61,7 @@ function LandingPage() {
    assuming source order. */
 /* Names here must not collide with anything on window: Babel transpiles top-level const to
    var, so every top-level binding in these scripts becomes a window property. */
-const __omNeeded = ['NetworkHub', 'TopOfPage', 'StatsRow', 'HowItWorks', 'WhatYouGet', 'OppDateApply', 'CredentialLibrary', 'FeatureHighlights', 'BottomOfPage'];
+const __omNeeded = ['NetworkHub', 'TopOfPage', 'StatsRow', 'HowItWorks', 'WhatYouGet', 'OppDateApply', 'CredentialLibrary', 'FeatureHighlights', 'GlobalReachMap', 'BottomOfPage'];
 let __omRoot = null;
 function mountLanding() {
   const ready = dsNS().CursorBadge && dsNS().Icon && __omNeeded.every((k) => typeof omSections()[k] === 'function');

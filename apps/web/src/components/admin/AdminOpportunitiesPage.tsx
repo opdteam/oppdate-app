@@ -2231,19 +2231,21 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
                       onClick={() => update('customTags', form.customTags.filter((_, j) => j !== i))} />
                   </span>
                 ))}
-                <input className="adm-tags-text-input" placeholder="Type a tag and press Enter"
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ',') {
-                      e.preventDefault()
-                      const val = (e.target as HTMLInputElement).value.trim().replace(/,$/g, '')
-                      if (val && !form.customTags.includes(val)) {
-                        update('customTags', [...form.customTags, val])
+                {form.customTags.length < 5 && (
+                  <input className="adm-tags-text-input" placeholder={form.customTags.length === 0 ? 'Type a tag and press Enter' : 'Add another tag'}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault()
+                        const val = (e.target as HTMLInputElement).value.trim().replace(/,$/g, '')
+                        if (val && !form.customTags.includes(val) && form.customTags.length < 5) {
+                          update('customTags', [...form.customTags, val])
+                        }
+                        ;(e.target as HTMLInputElement).value = ''
                       }
-                      ;(e.target as HTMLInputElement).value = ''
-                    }
-                  }} />
+                    }} />
+                )}
               </div>
-              <span className="adm-field-help">Press Enter or comma to add tags. E.g. Fully funded, Scholarship, Africans</span>
+              <span className="adm-field-help">{form.customTags.length >= 5 ? 'Maximum of 5 tags reached' : 'Press Enter or comma to add tags. E.g. Fully funded, Scholarship, Africans (max 5)'}</span>
             </div>
           </FormSection>
 

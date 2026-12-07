@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowRight, ArrowLeft, Check, ChevronDown, Globe, Search, X,
-  BookOpen, GraduationCap, Briefcase, TrendingUp, Compass,
+  BookOpen, GraduationCap, Briefcase, TrendingUp, Compass, Camera,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 
@@ -111,7 +111,13 @@ function WrenchIcon({ size = 24, style }: { size?: number; style?: React.CSSProp
 }
 
 // ---------------------------------------------------------------- types
-type Screen = 'welcome' | 1 | 2 | 3 | 4 | 'personalising'
+type Screen = 'welcome' | 'avatar' | 1 | 2 | 3 | 4 | 'personalising'
+
+interface AvatarPreset {
+  id: string
+  url: string
+  label: string
+}
 
 interface OBState {
   screen: Screen
@@ -425,6 +431,112 @@ function Step4({ value, onSelect, onGo, onBack, loading }: {
   )
 }
 
+function AvatarStep({ onContinue, onSkip }: { onContinue: (url: string) => void; onSkip: () => void }) {
+  const [presets, setPresets] = useState<AvatarPreset[]>([])
+  const [selected, setSelected] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.get('/api/v1/auth/avatar-presets')
+      .then(res => { setPresets(res.data?.data ?? []) })
+      .catch(() => {})
+  }, [])
+
+  const handleUse = async () => {
+    if (!selected) return
+    setSaving(true)
+    try {
+      await api.patch('/api/v1/auth/me', { avatarUrl: selected })
+      onContinue(selected)
+    } catch {
+      onContinue(selected)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div style={{ animation: 'obFadeUp 0.35s ease forwards' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 20 }}>
+        <div style={{
+          width: 80, height: 80, borderRadius: '50%',
+          background: selected ? 'transparent' : 'rgba(212,132,58,0.08)',
+          border: selected ? '3px solid rgba(122,45,5,0.25)' : '2.5px dashed rgba(122,45,5,0.18)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          overflow: 'hidden',
+          transition: 'all 250ms ease',
+        }}>
+          {selected ? (
+            <img src={selected} alt="Selected avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <Camera size={28} style={{ color: 'rgba(122,45,5,0.25)' }} />
+          )}
+        </div>
+      </div>
+
+      <h2 className="ob-heading">Set your profile photo</h2>
+      <p className="ob-sub">Pick an avatar to personalise your profile. You can always upload a custom photo later.</p>
+
+      {presets.length > 0 ? (
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10,
+          maxHeight: 220, overflowY: 'auto', padding: '2px',
+        }}>
+          {presets.map(p => (
+            <button
+              key={p.id}
+              onClick={() => setSelected(p.url)}
+              title={p.label}
+              type="button"
+              style={{
+                position: 'relative', width: '100%', aspectRatio: '1',
+                borderRadius: '50%', border: selected === p.url
+                  ? '3px solid #7A2D05'
+                  : '3px solid transparent',
+                padding: 0, cursor: 'pointer', overflow: 'hidden',
+                boxShadow: selected === p.url ? '0 0 0 2px rgba(122,45,5,0.18)' : 'none',
+                transition: 'border-color 130ms ease, box-shadow 130ms ease',
+                background: 'rgba(212,132,58,0.06)',
+              }}
+            >
+              <img src={p.url} alt={p.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              {selected === p.url && (
+                <div style={{
+                  position: 'absolute', bottom: 1, right: 1,
+                  width: 16, height: 16, borderRadius: '50%',
+                  background: '#7A2D05', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Check size={9} color="#fff" strokeWidth={3} />
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div style={{
+          padding: '32px 0', textAlign: 'center',
+          fontFamily: 'var(--font-sans)', fontSize: 13, color: '#8C6A55',
+        }}>
+          Loading avatars...
+        </div>
+      )}
+
+      <div style={{ marginTop: 24 }}>
+        <button className="ob-primary-btn" disabled={!selected || saving} onClick={handleUse} type="button">
+          {saving ? (
+            <>Saving... <span className="ob-spinner" /></>
+          ) : (
+            <>Continue <ArrowRight size={16} /></>
+          )}
+        </button>
+        <div style={{ textAlign: 'center', marginTop: 14 }}>
+          <button className="ob-skip-link" onClick={onSkip} type="button">Skip for now</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function DotsLoader() {
   return (
     <div className="ob-dots-loader">
@@ -564,7 +676,13 @@ export function OnboardingFlow() {
           )}
 
           {state.screen === 'welcome' && (
-            <WelcomeScreen onStart={() => go(1)} onSkip={skipAll} />
+            <WelcomeScreen onStart={() => go('avatar')} onSkip={skipAll} />
+          )}
+          {state.screen === 'avatar' && (
+            <AvatarStep
+              onContinue={() => go(1)}
+              onSkip={() => go(1)}
+            />
           )}
           {state.screen === 1 && (
             <Step1

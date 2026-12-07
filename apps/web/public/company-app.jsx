@@ -71,10 +71,8 @@
       <>
         <NavBar markSrc={COMPANY_NAV_MARK} />
         <S.CompanyHero />
-        <S.MissionSection />
         <S.TimingSection />
         <S.DiscoverySection />
-        <S.GlobalReachMap />
         <S.PremiumSection />
         <S.FounderSection />
         <S.CompanyCta />
@@ -94,10 +92,8 @@
 
   const __companyNeeded = [
     'CompanyHero',
-    'MissionSection',
     'TimingSection',
     'DiscoverySection',
-    'GlobalReachMap',
     'PremiumSection',
     'FounderSection',
     'CompanyCta',

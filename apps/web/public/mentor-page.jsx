@@ -92,31 +92,31 @@ function MentorPrograms() {
 
   return (
     <section id="programs" style={{ background: 'var(--surface-card)', borderTop: '1px solid var(--line)' }}>
-      <div className="wrap" style={{ padding: '80px var(--container-pad)' }}>
-        <Eyebrow style={{ marginBottom: 16 }}>Programs</Eyebrow>
+      <div className="wrap" style={{ padding: '56px var(--container-pad)' }}>
+        <Eyebrow style={{ marginBottom: 10 }}>Programs</Eyebrow>
         <h2 style={{ maxWidth: '24ch' }}>Choose the program that matches your level.</h2>
-        <div className="mentor-programs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 24, marginTop: 44 }}>
+        <div className="mentor-programs" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 18, marginTop: 24 }}>
           {programmes.map((p) => {
             const level = extractLevel(p.title);
             const displayTitle = p.title.replace(/\s*\([^)]+\)\s*$/, '');
             const fee = Math.round(p.monthlyPriceUsd / 100);
             return (
               <div key={p.id} data-reveal className="mentor-program" style={{ display: 'flex', flexDirection: 'column', borderRadius: 'var(--radius-lg)', background: 'var(--surface-card)', border: '1px solid var(--line)', overflow: 'hidden' }}>
-                <div style={{ position: 'relative', aspectRatio: '16 / 9', background: 'var(--surface-dark)' }}>
+                <div style={{ position: 'relative', aspectRatio: '2.4 / 1', background: 'var(--surface-dark)' }}>
                   {p.headerImageUrl
                     ? <img src={p.headerImageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                     : <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(150deg, rgba(194,65,12,0.4), rgba(22,14,8,0.9) 64%), repeating-linear-gradient(135deg, rgba(255,249,244,0.05) 0 2px, transparent 2px 10px)' }} />
                   }
                   {level && <span style={{ position: 'absolute', left: 20, top: 18, padding: '6px 12px', borderRadius: 'var(--radius-pill)', background: 'var(--action)', color: 'var(--color-text-inverse)', fontFamily: 'var(--font-sans)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em' }}>{level}</span>}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: 28 }}>
-                  <h3 style={{ fontSize: 22, textWrap: 'pretty' }}>{displayTitle} {level && <span style={{ color: 'var(--text-quiet)', fontWeight: 500 }}>({level})</span>}</h3>
-                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginTop: 12 }}>
-                    <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, fontSize: 34, lineHeight: 1, color: 'var(--color-text-ink)' }}>${fee}</span>
-                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600, color: 'var(--text-quiet)' }}>per 30-day cycle</span>
+                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: 22 }}>
+                  <h3 style={{ fontSize: 19, textWrap: 'pretty' }}>{displayTitle} {level && <span style={{ color: 'var(--text-quiet)', fontWeight: 500 }}>({level})</span>}</h3>
+                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginTop: 8 }}>
+                    <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, fontSize: 28, lineHeight: 1, color: 'var(--color-text-ink)' }}>${fee}</span>
+                    <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--text-quiet)' }}>per 30-day cycle</span>
                   </span>
-                  <p style={{ marginTop: 16, fontSize: 15.5, lineHeight: 1.6, color: 'var(--text-body)' }}>{p.description || PROGRAM_BODY}</p>
-                  <span style={{ marginTop: 'auto', paddingTop: 26, display: 'block' }}>
+                  <p style={{ marginTop: 10, fontSize: 14, lineHeight: 1.5, color: 'var(--text-body)' }}>{p.description || PROGRAM_BODY}</p>
+                  <span style={{ marginTop: 'auto', paddingTop: 16, display: 'block' }}>
                     <Button as="a" href={`/services/mentorship/enrol?programme=${p.id}`} size="lg" style={{ width: '100%' }}>Begin Mentorship</Button>
                   </span>
                 </div>
@@ -124,7 +124,7 @@ function MentorPrograms() {
             );
           })}
         </div>
-        <p style={{ marginTop: 22, fontFamily: 'var(--font-sans)', fontSize: 14.5, color: 'var(--text-quiet)' }}>More programs will be added as the roster grows.</p>
+        <p style={{ marginTop: 14, fontFamily: 'var(--font-sans)', fontSize: 13.5, color: 'var(--text-quiet)' }}>More programs will be added as the roster grows.</p>
       </div>
     </section>
   );

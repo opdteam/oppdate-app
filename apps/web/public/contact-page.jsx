@@ -207,7 +207,7 @@
           className="co-tilt-inner"
           style={{
             height: '100%',
-            padding: isHero ? 32 : 24,
+            padding: isHero ? 22 : 18,
             borderRadius: 'var(--radius-lg)',
             background: 'var(--surface-card)',
             border: '1px solid ' + (isActive ? 'rgba(194,65,12,0.25)' : 'var(--line)'),
@@ -234,7 +234,7 @@
             <span
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: isHero ? 52 : 44, height: isHero ? 52 : 44,
+                width: isHero ? 42 : 36, height: isHero ? 42 : 36,
                 borderRadius: 'var(--radius-pill)',
                 background: isActive ? 'var(--action)' : 'var(--action-wash)',
                 color: isActive ? 'var(--color-text-inverse)' : 'var(--action)',
@@ -243,29 +243,29 @@
                 boxShadow: isActive ? '0 4px 16px rgba(194,65,12,0.3)' : 'none',
               }}
             >
-              <Icon name={role.icon} size={isHero ? 24 : 20} />
+              <Icon name={role.icon} size={isHero ? 20 : 17} />
             </span>
             <h3 style={{
               fontFamily: 'var(--font-serif)',
-              fontSize: isHero ? 26 : 20,
+              fontSize: isHero ? 20 : 17,
               fontWeight: 600, lineHeight: 1.15,
-              color: 'var(--color-text-ink)', marginTop: isHero ? 22 : 16,
+              color: 'var(--color-text-ink)', marginTop: isHero ? 12 : 10,
               transform: 'translate3d(' + (tilt.ry * 0.2) + 'px, ' + (tilt.rx * -0.2) + 'px, 8px)',
             }}>{role.title}</h3>
             <p style={{
               fontFamily: 'var(--font-sans)',
-              fontSize: isHero ? 16 : 14.5,
-              lineHeight: 1.6, color: 'var(--text-body)',
-              marginTop: isHero ? 14 : 10, flex: 1,
+              fontSize: isHero ? 13 : 12.5,
+              lineHeight: 1.5, color: 'var(--text-body)',
+              marginTop: isHero ? 8 : 6, flex: 1,
             }}>{role.body}</p>
             <button
               onClick={() => onInquire(role.id, role.title)}
               className="co-role-cta"
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                marginTop: isHero ? 24 : 16, padding: 0,
+                marginTop: isHero ? 12 : 10, padding: 0,
                 border: 'none', background: 'none', fontFamily: 'var(--font-sans)',
-                fontSize: isHero ? 15.5 : 14, fontWeight: 600,
+                fontSize: isHero ? 13 : 12, fontWeight: 600,
                 color: 'var(--action)', cursor: 'pointer',
               }}
             >
@@ -286,16 +286,16 @@
     return (
       <section id="work-with-us" className="co-wws" style={{ position: 'relative', borderTop: '1px solid var(--line)', overflow: 'hidden' }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, opacity: 0.028, backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")', backgroundSize: '200px', pointerEvents: 'none', zIndex: 0 }} />
-        <div className="wrap" style={{ padding: '80px var(--container-pad)', position: 'relative', zIndex: 1 }}>
-          <Eyebrow style={{ marginBottom: 16 }}>Work With Us</Eyebrow>
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--type-h2-size, 48px)', fontWeight: 700, lineHeight: 1.05, color: 'var(--color-text-ink)', maxWidth: '22ch', margin: 0 }}>
+        <div className="wrap" style={{ padding: '48px var(--container-pad)', position: 'relative', zIndex: 1 }}>
+          <Eyebrow style={{ marginBottom: 10 }}>Work With Us</Eyebrow>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 'clamp(28px, 4vw, 38px)', fontWeight: 700, lineHeight: 1.08, color: 'var(--color-text-ink)', maxWidth: '22ch', margin: 0 }}>
             There is a place for you here.
           </h2>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 'var(--type-body-large-size, 18px)', lineHeight: 1.6, color: 'var(--text-body)', maxWidth: '58ch', marginTop: 18 }}>
+          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 15, lineHeight: 1.55, color: 'var(--text-body)', maxWidth: '58ch', marginTop: 12 }}>
             Whether you want to join our team, list a programme, or share your expertise,
             we would love to hear from you.
           </p>
-          <div ref={gridRef} className="co-bento" style={{ marginTop: 48 }}>
+          <div ref={gridRef} className="co-bento" style={{ marginTop: 24 }}>
             {ROLES.map((r, i) => (
               <RoleCard key={r.id} role={r} onInquire={onInquire} index={i} dealt={dealt} area={BENTO_AREAS[i]} />
             ))}

@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutGrid, Compass, FileCheck, FolderOpen, MessageCircle,
   Calendar, Users, BookOpen, UserCog, Bell,
-  HelpCircle, LogOut, X, Sparkles,
+  HelpCircle, LogOut, X, Crown,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { clearUserToken } from '@/lib/token'
@@ -105,7 +105,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span className={`app-sidebar-plan pro${isExpiringSoon ? ' expiring' : ''}`}>
-                      <Sparkles size={10} style={{ marginRight: 4 }} />
+                      <Crown size={10} style={{ marginRight: 4 }} />
                       Pro plan
                     </span>
                     <Link

@@ -22,7 +22,7 @@ import {
   ZoomOut,
   RotateCcw,
   CreditCard,
-  Sparkles,
+  Crown,
 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
@@ -1297,7 +1297,7 @@ function SubscriptionCard({ mob, user }: { mob?: boolean; user: ApiUser | null }
           background: isPremium ? 'linear-gradient(135deg, #C4834C 0%, #8C6A55 100%)' : 'rgba(122,45,5,0.06)',
         }}>
           {isPremium
-            ? <Sparkles size={18} style={{ color: '#fff' }} />
+            ? <Crown size={18} style={{ color: '#fff' }} />
             : <CreditCard size={18} style={{ color: 'var(--app-helper)' }} />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>

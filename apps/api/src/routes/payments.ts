@@ -431,6 +431,31 @@ export async function paymentRoutes(server: FastifyInstance) {
     return ok(reply, { portalUrl: portalSession.url })
   })
 
+  server.post('/cancel-subscription', { preHandler: [requireAuth] }, async (request, reply) => {
+    const user = request.user as { id: string }
+    const stripe = getStripeClient()
+    if (!stripe) return badRequest(reply, 'Stripe is not configured.')
+
+    const [dbUser] = await db
+      .select({
+        stripeCustomerId: schema.users.stripeCustomerId,
+        stripeSubscriptionId: schema.users.stripeSubscriptionId,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.id, user.id))
+      .limit(1)
+
+    if (!dbUser?.stripeSubscriptionId) {
+      return badRequest(reply, 'No active subscription found.')
+    }
+
+    await stripe.subscriptions.update(dbUser.stripeSubscriptionId, {
+      cancel_at_period_end: true,
+    })
+
+    return ok(reply, { message: 'Subscription will cancel at the end of the billing period.' })
+  })
+
   // POST /api/v1/payments/webhook/stripe -- Stripe webhook handler
   server.post(
     '/webhook/stripe',

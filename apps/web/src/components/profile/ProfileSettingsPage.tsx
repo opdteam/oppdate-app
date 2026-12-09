@@ -21,7 +21,10 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  CreditCard,
+  Sparkles,
 } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
 import { clearUserToken } from '@/lib/token'
 import { useUser } from '@/lib/UserContext'
@@ -525,6 +528,8 @@ interface ApiUser {
   name: string
   email: string
   isPremium: boolean
+  premiumUntil?: string | null
+  hasStripeSubscription?: boolean
   avatarUrl?: string | null
   isEmailVerified: boolean
   passwordHash?: string | null
@@ -561,7 +566,9 @@ function ProfileSkeleton({ mob }: { mob: boolean }) {
 }
 
 export function ProfileSettingsPage() {
-  const [activeTab, setActiveTab] = useState<TabId>('profile')
+  const searchParams = useSearchParams()
+  const initialTab = (searchParams.get('tab') as TabId) || 'profile'
+  const [activeTab, setActiveTab] = useState<TabId>(TABS.some(t => t.id === initialTab) ? initialTab : 'profile')
   const mob = useIsMobile()
   const qc = useQueryClient()
   const { refetch: refetchUser } = useUser()
@@ -1239,6 +1246,160 @@ function ProfileTab({ mob, user, onUserUpdate, onGlobalUserUpdate }: {
 // Account Tab
 // ============================================================
 
+function SubscriptionCard({ mob, user }: { mob?: boolean; user: ApiUser | null }) {
+  const [portalLoading, setPortalLoading] = useState(false)
+  const [cancelConfirm, setCancelConfirm] = useState(false)
+  const [cancelLoading, setCancelLoading] = useState(false)
+  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const isPremium = user?.isPremium ?? false
+  const hasSubscription = !!user?.hasStripeSubscription
+  const premiumUntil = user?.premiumUntil
+
+  const daysLeft = premiumUntil
+    ? Math.ceil((new Date(premiumUntil).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null
+
+  const openPortal = async () => {
+    setPortalLoading(true)
+    try {
+      const res = await api.post('/api/v1/payments/portal')
+      const url = res.data?.data?.portalUrl
+      if (url) window.location.href = url
+    } catch {
+      setStatus({ type: 'error', text: 'Could not open billing portal. Please try again.' })
+    } finally {
+      setPortalLoading(false)
+    }
+  }
+
+  const cancelSubscription = async () => {
+    setCancelLoading(true)
+    setStatus(null)
+    try {
+      await api.post('/api/v1/payments/cancel-subscription')
+      setStatus({ type: 'success', text: 'Your subscription has been cancelled. You will retain access until the end of your billing period.' })
+      setCancelConfirm(false)
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setStatus({ type: 'error', text: msg || 'Failed to cancel subscription. Please try again.' })
+    } finally {
+      setCancelLoading(false)
+    }
+  }
+
+  return (
+    <Card heading="Subscription" mob={mob}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <div style={{
+          width: 40, height: 40, borderRadius: 10,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: isPremium ? 'linear-gradient(135deg, #C4834C 0%, #8C6A55 100%)' : 'rgba(122,45,5,0.06)',
+        }}>
+          {isPremium
+            ? <Sparkles size={18} style={{ color: '#fff' }} />
+            : <CreditCard size={18} style={{ color: 'var(--app-helper)' }} />}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 600, color: 'var(--app-ink)' }}>
+            {isPremium ? 'Pro plan' : 'Free plan'}
+          </div>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--app-helper)', marginTop: 2 }}>
+            {isPremium && daysLeft !== null
+              ? hasSubscription
+                ? `Auto-renews in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`
+                : `Expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`
+              : isPremium
+                ? 'Active'
+                : 'Upgrade to unlock full access to all features.'}
+          </div>
+        </div>
+      </div>
+
+      {isPremium && hasSubscription && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              onClick={openPortal}
+              disabled={portalLoading}
+              style={{
+                padding: '9px 20px', borderRadius: 10, cursor: portalLoading ? 'wait' : 'pointer',
+                background: 'var(--app-ginger)', border: 'none',
+                fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: '#fff',
+                opacity: portalLoading ? 0.6 : 1, transition: 'opacity 140ms',
+              }}
+            >
+              {portalLoading ? 'Opening...' : 'Manage billing'}
+            </button>
+            {!cancelConfirm && (
+              <button
+                onClick={() => setCancelConfirm(true)}
+                style={{
+                  padding: '9px 20px', borderRadius: 10, cursor: 'pointer',
+                  background: 'transparent', border: '1px solid rgba(220,38,38,0.3)',
+                  fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: '#B91C1C',
+                  transition: 'all 140ms',
+                }}
+              >
+                Cancel subscription
+              </button>
+            )}
+          </div>
+
+          {cancelConfirm && (
+            <div style={{
+              padding: 16, borderRadius: 12,
+              background: 'rgba(220,38,38,0.04)', border: '1px solid rgba(220,38,38,0.15)',
+            }}>
+              <p style={{
+                margin: '0 0 12px', fontFamily: 'var(--font-sans)', fontSize: 13,
+                color: 'var(--app-ink-body)', lineHeight: 1.5,
+              }}>
+                Are you sure you want to cancel? You will retain Pro access until {premiumUntil ? new Date(premiumUntil).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'the end of your billing period'}.
+              </p>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  onClick={cancelSubscription}
+                  disabled={cancelLoading}
+                  style={{
+                    padding: '8px 18px', borderRadius: 10, cursor: cancelLoading ? 'wait' : 'pointer',
+                    background: '#B91C1C', border: 'none',
+                    fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: '#fff',
+                    opacity: cancelLoading ? 0.6 : 1,
+                  }}
+                >
+                  {cancelLoading ? 'Cancelling...' : 'Yes, cancel'}
+                </button>
+                <button
+                  onClick={() => setCancelConfirm(false)}
+                  style={{
+                    padding: '8px 18px', borderRadius: 10, cursor: 'pointer',
+                    background: 'transparent', border: '1px solid var(--app-hairline)',
+                    fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--app-ink-body)',
+                  }}
+                >
+                  Keep subscription
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {isPremium && !hasSubscription && (
+        <p style={{
+          margin: 0, fontFamily: 'var(--font-sans)', fontSize: 12,
+          color: 'var(--app-helper)', lineHeight: 1.5,
+        }}>
+          Your Pro access was granted manually. Contact support if you have questions about your plan.
+        </p>
+      )}
+
+      {status && <StatusMsg type={status.type} text={status.text} />}
+    </Card>
+  )
+}
+
 function AccountTab({ mob, user }: { mob?: boolean; user: ApiUser | null }) {
   // Password change
   const [currentPw, setCurrentPw] = useState('')
@@ -1269,6 +1430,7 @@ function AccountTab({ mob, user }: { mob?: boolean; user: ApiUser | null }) {
 
   return (
     <div>
+      <SubscriptionCard mob={mob} user={user} />
       <Card heading="Change password" mob={mob}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>

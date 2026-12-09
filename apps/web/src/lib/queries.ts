@@ -11,6 +11,7 @@ export interface ApiUser {
   email: string
   isPremium: boolean
   premiumUntil?: string | null
+  hasStripeSubscription?: boolean
   avatarUrl?: string | null
   isEmailVerified: boolean
   passwordHash?: string | null

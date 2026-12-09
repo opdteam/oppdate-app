@@ -344,6 +344,7 @@ export async function authRoutes(server: FastifyInstance) {
         isEmailVerified: schema.users.isEmailVerified,
         isPremium: schema.users.isPremium,
         premiumUntil: schema.users.premiumUntil,
+        stripeCustomerId: schema.users.stripeCustomerId,
         preferences: schema.users.preferences,
         createdAt: schema.users.createdAt,
       })
@@ -353,7 +354,14 @@ export async function authRoutes(server: FastifyInstance) {
 
     if (!user) return unauthorised(reply);
 
-    return ok(reply, user);
+    // Don't expose the full Stripe customer ID to the client, just whether one exists
+    const response = {
+      ...user,
+      hasStripeSubscription: !!user.stripeCustomerId,
+    }
+    delete (response as any).stripeCustomerId
+
+    return ok(reply, response);
   });
 
   // PATCH /api/v1/auth/me

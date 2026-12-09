@@ -10,6 +10,7 @@ interface UserContextValue {
   avatarUrl: string | null
   isPremium: boolean
   premiumUntil: string | null // ISO date string, null if not premium
+  hasStripeSubscription: boolean
   refetch: () => void
 }
 
@@ -19,6 +20,7 @@ const UserContext = createContext<UserContextValue>({
   avatarUrl: null,
   isPremium: false,
   premiumUntil: null,
+  hasStripeSubscription: false,
   refetch: () => {},
 })
 
@@ -39,6 +41,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const avatarUrl = data?.avatarUrl || null
   const isPremium = data?.isPremium || false
   const premiumUntil = data?.premiumUntil || null
+  const hasStripeSubscription = data?.hasStripeSubscription || false
 
   return (
     <UserContext.Provider value={{
@@ -47,6 +50,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       avatarUrl,
       isPremium,
       premiumUntil,
+      hasStripeSubscription,
       refetch: () => qc.invalidateQueries({ queryKey: keys.me }),
     }}>
       {children}

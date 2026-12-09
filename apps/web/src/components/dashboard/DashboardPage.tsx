@@ -1657,11 +1657,23 @@ function RecommendationsWidget({ isPremium }: { isPremium: boolean }) {
   )
 }
 
-function RenewalNudge({ daysLeft, onDismiss }: { daysLeft: number; onDismiss: () => void }) {
+function RenewalNudge({ daysLeft, onDismiss, hasSubscription }: { daysLeft: number; onDismiss: () => void; hasSubscription?: boolean }) {
   const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const [portalLoading, setPortalLoading] = useState(false)
   const [visible, setVisible] = useState(false)
   useEffect(() => { const t = setTimeout(() => setVisible(true), 60); return () => clearTimeout(t) }, [])
   const isToday = daysLeft <= 0
+
+  const handleManage = async () => {
+    setPortalLoading(true)
+    try {
+      const res = await api.post('/api/v1/payments/portal')
+      const url = res.data?.data?.portalUrl
+      if (url) window.location.href = url
+    } catch { /* silently fail */ }
+    finally { setPortalLoading(false) }
+  }
+
   return (
     <>
       {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
@@ -1683,23 +1695,42 @@ function RenewalNudge({ daysLeft, onDismiss }: { daysLeft: number; onDismiss: ()
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 700, fontSize: 14, color: '#2A1206' }}>
-            {isToday ? 'Your Pro plan expires today' : `Pro plan expires in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`}
+            {isToday ? 'Your Pro plan renews today' : `Pro plan renews in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`}
           </div>
           <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: '#6B6660', marginTop: 2 }}>
-            Renew now to keep full access to all opportunities and AI tools.
+            {hasSubscription
+              ? 'Your subscription will auto-renew. Manage your plan from your account settings.'
+              : 'Renew now to keep full access to all opportunities and AI tools.'}
           </div>
         </div>
-        <button
-          onClick={() => setUpgradeOpen(true)}
-          style={{
-            flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 8, border: 'none',
-            background: '#B45309', color: '#fff', cursor: 'pointer',
-            fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
-            display: 'flex', alignItems: 'center', gap: 5,
-          }}
-        >
-          Renew <ArrowRight size={13} />
-        </button>
+        {hasSubscription ? (
+          <button
+            onClick={handleManage}
+            disabled={portalLoading}
+            style={{
+              flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 8,
+              border: '1px solid rgba(180,83,9,0.3)', background: 'transparent',
+              color: '#B45309', cursor: portalLoading ? 'default' : 'pointer',
+              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
+              display: 'flex', alignItems: 'center', gap: 5,
+              opacity: portalLoading ? 0.6 : 1,
+            }}
+          >
+            {portalLoading ? 'Loading...' : 'Manage'}
+          </button>
+        ) : (
+          <button
+            onClick={() => setUpgradeOpen(true)}
+            style={{
+              flexShrink: 0, height: 34, padding: '0 14px', borderRadius: 8, border: 'none',
+              background: '#B45309', color: '#fff', cursor: 'pointer',
+              fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
+              display: 'flex', alignItems: 'center', gap: 5,
+            }}
+          >
+            Renew <ArrowRight size={13} />
+          </button>
+        )}
         <button onClick={onDismiss} style={{
           background: 'none', border: 'none', cursor: 'pointer', padding: 4,
           color: '#8C6A55', flexShrink: 0, display: 'flex',
@@ -1819,7 +1850,7 @@ export function DashboardPage() {
       <div className="r-dash-wrap" style={{ padding: '28px 40px 40px', boxSizing: 'border-box' }}>
         {showUpgradeBanner && <UpgradeBanner onDismiss={() => setShowUpgradeBanner(false)} />}
         {showRenewalNudge && renewalDaysLeft !== null && (
-          <RenewalNudge daysLeft={renewalDaysLeft} onDismiss={() => setRenewalDismissed(true)} />
+          <RenewalNudge daysLeft={renewalDaysLeft} onDismiss={() => setRenewalDismissed(true)} hasSubscription={!!me?.hasStripeSubscription} />
         )}
         <PageHeader name={userName} mob={mob} />
         <StatStrip stats={stats} mob={mob} />

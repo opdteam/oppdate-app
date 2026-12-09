@@ -13,12 +13,41 @@ import {
   paymentConfirmationEmail,
   consultationBookingEmail,
   mentorshipWelcomeEmail,
+  premiumGrantedEmail,
 } from '../utils/email'
 
 function getStripeClient(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY
   if (!key) return null
   return new Stripe(key)
+}
+
+async function getOrCreateStripeCustomer(
+  stripe: Stripe,
+  userId: string,
+  email: string,
+  name?: string
+): Promise<string> {
+  const [user] = await db
+    .select({ stripeCustomerId: schema.users.stripeCustomerId })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId))
+    .limit(1)
+
+  if (user?.stripeCustomerId) return user.stripeCustomerId
+
+  const customer = await stripe.customers.create({
+    email,
+    name: name || undefined,
+    metadata: { userId },
+  })
+
+  await db
+    .update(schema.users)
+    .set({ stripeCustomerId: customer.id, updatedAt: new Date() })
+    .where(eq(schema.users.id, userId))
+
+  return customer.id
 }
 
 // Subscription pricing IDs are set in Stripe Dashboard and stored in env vars
@@ -176,15 +205,47 @@ export async function paymentRoutes(server: FastifyInstance) {
       const priceId = STRIPE_PRICES[priceKey]
       if (!priceId) return badRequest(reply, 'Invalid subscription plan configuration.')
 
+      // Fetch user name for Stripe Customer creation
+      const [fullUser] = await db
+        .select({ name: schema.users.name, stripeSubscriptionId: schema.users.stripeSubscriptionId })
+        .from(schema.users)
+        .where(eq(schema.users.id, user.id))
+        .limit(1)
+
+      // If user already has an active subscription, don't create another
+      if (fullUser?.stripeSubscriptionId) {
+        try {
+          const existing = await stripe.subscriptions.retrieve(fullUser.stripeSubscriptionId)
+          if (['active', 'trialing', 'past_due'].includes(existing.status)) {
+            return badRequest(reply, 'You already have an active subscription. Manage it from your account settings.')
+          }
+        } catch {
+          // Subscription no longer exists in Stripe -- clear and proceed
+          await db
+            .update(schema.users)
+            .set({ stripeSubscriptionId: null, updatedAt: new Date() })
+            .where(eq(schema.users.id, user.id))
+        }
+      }
+
+      const customerId = await getOrCreateStripeCustomer(stripe, user.id, user.email, fullUser?.name)
+
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
-        customer_email: user.email,
+        customer: customerId,
         line_items: [{ price: priceId, quantity: 1 }],
         metadata: {
           userId: user.id,
           purpose: 'premium',
           plan,
           tier,
+        },
+        subscription_data: {
+          metadata: {
+            userId: user.id,
+            plan,
+            tier,
+          },
         },
         success_url: `${webUrl}/dashboard?payment=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${webUrl}/pricing?payment=cancelled`,
@@ -194,10 +255,10 @@ export async function paymentRoutes(server: FastifyInstance) {
       await db.insert(schema.payments).values({
         userId: user.id,
         purpose: 'premium',
-        referenceId: user.id, // for premium, reference is the user themselves
+        referenceId: user.id,
         gateway: 'stripe',
         gatewayPaymentId: session.id,
-        amountUsd: 0, // updated on webhook confirmation
+        amountUsd: 0,
         status: 'pending',
         metadata: { plan, tier, checkoutSessionId: session.id },
       })
@@ -345,6 +406,31 @@ export async function paymentRoutes(server: FastifyInstance) {
     return ok(reply, { checkoutUrl: session.url, sessionId: session.id })
   })
 
+  // POST /api/v1/payments/portal -- create a Stripe Customer Portal session
+  server.post('/portal', { preHandler: [requireAuth] }, async (request, reply) => {
+    const user = request.user as { id: string }
+    const stripe = getStripeClient()
+    if (!stripe) return badRequest(reply, 'Stripe is not configured.')
+
+    const [dbUser] = await db
+      .select({ stripeCustomerId: schema.users.stripeCustomerId })
+      .from(schema.users)
+      .where(eq(schema.users.id, user.id))
+      .limit(1)
+
+    if (!dbUser?.stripeCustomerId) {
+      return badRequest(reply, 'No active subscription found. Subscribe first to manage your plan.')
+    }
+
+    const webUrl = process.env.WEB_URL || 'http://localhost:3000'
+    const portalSession = await stripe.billingPortal.sessions.create({
+      customer: dbUser.stripeCustomerId,
+      return_url: `${webUrl}/dashboard`,
+    })
+
+    return ok(reply, { portalUrl: portalSession.url })
+  })
+
   // POST /api/v1/payments/webhook/stripe -- Stripe webhook handler
   server.post(
     '/webhook/stripe',
@@ -384,9 +470,19 @@ export async function paymentRoutes(server: FastifyInstance) {
           await handleCheckoutCompleted(server, session)
           break
         }
+        case 'invoice.payment_succeeded': {
+          const invoice = event.data.object as Stripe.Invoice
+          await handleInvoiceSucceeded(server, invoice)
+          break
+        }
         case 'customer.subscription.deleted': {
           const subscription = event.data.object as Stripe.Subscription
-          await handleSubscriptionCancelled(subscription)
+          await handleSubscriptionCancelled(server, subscription)
+          break
+        }
+        case 'customer.subscription.updated': {
+          const subscription = event.data.object as Stripe.Subscription
+          await handleSubscriptionUpdated(subscription)
           break
         }
         case 'invoice.payment_failed': {
@@ -567,12 +663,18 @@ async function handleCheckoutCompleted(server: FastifyInstance, session: Stripe.
       ? new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000)
       : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
 
+    // Extract subscription ID from checkout session (Stripe embeds it for subscription-mode sessions)
+    const subscriptionId = typeof session.subscription === 'string'
+      ? session.subscription
+      : (session.subscription as any)?.id ?? null
+
     await db
       .update(schema.users)
       .set({
         isPremium: true,
         premiumSince: now,
         premiumUntil,
+        ...(subscriptionId ? { stripeSubscriptionId: subscriptionId } : {}),
         updatedAt: now,
       })
       .where(eq(schema.users.id, userId))
@@ -912,20 +1014,171 @@ async function handleCheckoutCompleted(server: FastifyInstance, session: Stripe.
   }
 }
 
-async function handleSubscriptionCancelled(subscription: Stripe.Subscription) {
-  // Find the payment record to get the userId
-  const [payment] = await db
-    .select({ userId: schema.payments.userId })
-    .from(schema.payments)
-    .where(eq(schema.payments.gatewayPaymentId, subscription.id))
+async function handleInvoiceSucceeded(server: FastifyInstance, invoice: Stripe.Invoice) {
+  const subscriptionId = typeof invoice.subscription === 'string'
+    ? invoice.subscription
+    : (invoice.subscription as any)?.id
+  if (!subscriptionId) return
+
+  // Find the user by subscription ID (most reliable) or fall back to payment record
+  let userId: string | null = null
+
+  const [userBySubId] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.stripeSubscriptionId, subscriptionId))
     .limit(1)
 
-  if (!payment) return
+  if (userBySubId) {
+    userId = userBySubId.id
+  } else {
+    // Fall back: check payment records
+    const [payment] = await db
+      .select({ userId: schema.payments.userId })
+      .from(schema.payments)
+      .where(eq(schema.payments.gatewayPaymentId, subscriptionId))
+      .limit(1)
+    if (payment) userId = payment.userId
+  }
+
+  if (!userId) return
+
+  // Skip the first invoice -- handleCheckoutCompleted already handles initial activation
+  // Stripe sends invoice.payment_succeeded for the first charge too, but the checkout handler
+  // already set premiumUntil. Only extend on subsequent invoices (renewals).
+  const billingReason = (invoice as any).billing_reason as string | undefined
+  if (billingReason === 'subscription_create') return
+
+  // Determine plan from subscription metadata or invoice line items
+  const stripe = getStripeClient()
+  if (!stripe) return
+
+  let plan = 'monthly'
+  try {
+    const sub = await stripe.subscriptions.retrieve(subscriptionId)
+    plan = sub.metadata?.plan || 'monthly'
+  } catch {
+    // Fall back to monthly if we can't fetch the subscription
+  }
+
+  const now = new Date()
+  const premiumUntil = plan === 'yearly'
+    ? new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000)
+    : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
 
   await db
     .update(schema.users)
-    .set({ isPremium: false, updatedAt: new Date() })
-    .where(eq(schema.users.id, payment.userId))
+    .set({
+      isPremium: true,
+      premiumUntil,
+      updatedAt: now,
+    })
+    .where(eq(schema.users.id, userId))
+
+  // Record the renewal payment
+  const amountCents = invoice.amount_paid || 0
+  await db.insert(schema.payments).values({
+    userId,
+    purpose: 'premium',
+    referenceId: userId,
+    gateway: 'stripe',
+    gatewayPaymentId: invoice.id || subscriptionId + '_' + Date.now(),
+    amountUsd: amountCents,
+    status: 'succeeded',
+    metadata: { plan, type: 'renewal', subscriptionId },
+  }).catch(() => {})
+
+  // Notify user of successful renewal
+  const [renewNotif] = await db.insert(schema.notifications).values({
+    userId,
+    type: 'payment_confirmed',
+    title: 'Premium subscription renewed',
+    body: `Your Premium subscription has been renewed until ${premiumUntil.toLocaleDateString()}.`,
+    referenceId: userId,
+    referenceType: 'premium',
+  }).returning()
+  broadcastToUser(userId, { type: 'new_notification', notification: renewNotif })
+
+  // Send renewal confirmation email
+  const [renewUser] = await db
+    .select({ name: schema.users.name, email: schema.users.email })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId))
+    .limit(1)
+
+  if (renewUser) {
+    const email = premiumGrantedEmail(renewUser.name, plan as 'monthly' | 'yearly', premiumUntil)
+    email.to = renewUser.email
+    await enqueueEmail(email)
+  }
+
+  server.log.info('Premium renewed for user ' + userId + ' until ' + premiumUntil.toISOString())
+}
+
+async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
+  // Sync subscription status changes (e.g. past_due, unpaid)
+  // If Stripe marks a subscription as unpaid after retries, downgrade the user
+  if (subscription.status === 'unpaid' || subscription.status === 'canceled') {
+    const userId = subscription.metadata?.userId
+    if (!userId) return
+
+    await db
+      .update(schema.users)
+      .set({
+        isPremium: false,
+        stripeSubscriptionId: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.users.id, userId))
+  }
+}
+
+async function handleSubscriptionCancelled(server: FastifyInstance, subscription: Stripe.Subscription) {
+  // Find user by subscription ID first (most reliable), then fall back to metadata
+  let userId: string | null = subscription.metadata?.userId || null
+
+  if (!userId) {
+    const [userBySub] = await db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.stripeSubscriptionId, subscription.id))
+      .limit(1)
+    if (userBySub) userId = userBySub.id
+  }
+
+  if (!userId) {
+    // Last resort: check payment records
+    const [payment] = await db
+      .select({ userId: schema.payments.userId })
+      .from(schema.payments)
+      .where(eq(schema.payments.gatewayPaymentId, subscription.id))
+      .limit(1)
+    if (payment) userId = payment.userId
+  }
+
+  if (!userId) return
+
+  await db
+    .update(schema.users)
+    .set({
+      isPremium: false,
+      stripeSubscriptionId: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.users.id, userId))
+
+  // Notify user
+  const [cancelNotif] = await db.insert(schema.notifications).values({
+    userId,
+    type: 'payment_confirmed',
+    title: 'Premium subscription cancelled',
+    body: 'Your Premium subscription has been cancelled. You will retain access until the end of your current billing period.',
+    referenceId: userId,
+    referenceType: 'premium',
+  }).returning()
+  broadcastToUser(userId, { type: 'new_notification', notification: cancelNotif })
+
+  server.log.info('Premium subscription cancelled for user ' + userId)
 }
 
 async function handlePaymentFailed(server: FastifyInstance, invoice: Stripe.Invoice) {

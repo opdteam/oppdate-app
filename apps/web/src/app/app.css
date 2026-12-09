@@ -330,6 +330,27 @@
   color: #7A2D05;
 }
 
+.app-sidebar-manage-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans, 'DM Sans', sans-serif);
+  font-size: 10px;
+  font-weight: 600;
+  color: #8C6A55;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: color 120ms, background 120ms;
+}
+.app-sidebar-manage-btn:hover {
+  color: #7A2D05;
+  background: rgba(122,45,5,0.06);
+}
+.app-sidebar-manage-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .app-sidebar-close {
   background: none;
   border: none;

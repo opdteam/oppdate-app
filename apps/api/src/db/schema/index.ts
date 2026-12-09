@@ -204,6 +204,8 @@ export const users = pgTable(
     isPremium: boolean('is_premium').notNull().default(false), // active Premium subscription ($12/month) — gates OppDate Apply and OppDate Guide
     premiumSince: timestamp('premium_since'),
     premiumUntil: timestamp('premium_until'), // null = no active subscription
+    stripeCustomerId: varchar('stripe_customer_id', { length: 255 }),
+    stripeSubscriptionId: varchar('stripe_subscription_id', { length: 255 }),
     suspendedAt: timestamp('suspended_at'),
     lastLoginAt: timestamp('last_login_at'),
     preferences: jsonb('preferences').default({}), // onboarding answers: { role, interests, goal, country, nationality }

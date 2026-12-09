@@ -66,9 +66,10 @@ function getDaysUntil(dateStr: string | null | undefined): number | null {
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname()
-  const { name, initials, avatarUrl, isPremium, premiumUntil } = useUser()
+  const { name, initials, avatarUrl, isPremium, premiumUntil, hasStripeSubscription } = useUser()
   const qc = useQueryClient()
   const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const [portalLoading, setPortalLoading] = useState(false)
   const userName = name || 'Loading...'
   const userInitials = initials || '?'
   const daysLeft = getDaysUntil(premiumUntil)
@@ -103,10 +104,29 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <div className="app-sidebar-user-name">{userName}</div>
               {isPremium ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span className={`app-sidebar-plan pro${isExpiringSoon ? ' expiring' : ''}`}>
-                    <Sparkles size={10} style={{ marginRight: 4 }} />
-                    Pro plan
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span className={`app-sidebar-plan pro${isExpiringSoon ? ' expiring' : ''}`}>
+                      <Sparkles size={10} style={{ marginRight: 4 }} />
+                      Pro plan
+                    </span>
+                    {hasStripeSubscription && (
+                      <button
+                        className="app-sidebar-manage-btn"
+                        disabled={portalLoading}
+                        onClick={async () => {
+                          setPortalLoading(true)
+                          try {
+                            const res = await api.post('/api/v1/payments/portal')
+                            const url = res.data?.data?.portalUrl
+                            if (url) window.location.href = url
+                          } catch { /* silently fail */ }
+                          finally { setPortalLoading(false) }
+                        }}
+                      >
+                        {portalLoading ? 'Loading...' : 'Manage'}
+                      </button>
+                    )}
+                  </div>
                   {isExpiringSoon && daysLeft !== null && (
                     <span className="app-sidebar-plan-expiry">
                       Renews in {daysLeft} day{daysLeft !== 1 ? 's' : ''}

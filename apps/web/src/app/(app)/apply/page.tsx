@@ -1427,14 +1427,10 @@ function PaymentStepView({
         .ap-pay-layout { display: flex; gap: 24px; align-items: flex-start; }
         .ap-pay-summary-desktop { display: block !important; }
         .ap-pay-summary-mobile { display: none !important; }
-        .ap-gateway-desktop { display: flex !important; }
-        .ap-gateway-mobile { display: none !important; }
         @media (max-width: 599px) {
           .ap-pay-layout { flex-direction: column; gap: 0; }
           .ap-pay-summary-desktop { display: none !important; }
           .ap-pay-summary-mobile { display: block !important; }
-          .ap-gateway-desktop { display: none !important; }
-          .ap-gateway-mobile { display: flex !important; }
         }
       `}</style>
 
@@ -1531,32 +1527,13 @@ function PaymentStepView({
       )}
 
       <div className="ap-pay-layout">
-        {/* Left: gateway selector + redirect notice */}
+        {/* Left: redirect notice */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ fontFamily: AP.sans, fontSize: 13, fontWeight: 600, color: AP.ink, marginBottom: 4 }}>Payment method</div>
-
-          {/* Gateway selector - desktop */}
-          <div className="ap-gateway-desktop" style={{ gap: 8 }}>
-            {(['stripe', 'paystack'] as const).map(g => (
-              <button key={g} onClick={() => setGateway(g)} style={{ padding: '10px 20px', borderRadius: 10, cursor: 'pointer', fontFamily: AP.sans, fontSize: 13, fontWeight: 500, border: `1.5px solid ${gateway === g ? AP.ginger : AP.hairline}`, background: gateway === g ? 'rgba(122,45,5,0.06)' : 'rgba(255,255,255,0.6)', color: gateway === g ? AP.ginger : AP.sec, transition: 'all 140ms' }}>
-                {g === 'stripe' ? 'Stripe' : 'Paystack'}
-              </button>
-            ))}
-          </div>
-          {/* Gateway selector - mobile */}
-          <div className="ap-gateway-mobile" style={{ borderRadius: 10, border: `1px solid ${AP.hairline}`, overflow: 'hidden' }}>
-            {(['stripe', 'paystack'] as const).map(g => (
-              <button key={g} onClick={() => setGateway(g)} style={{ flex: 1, height: 44, border: 'none', borderRight: g === 'stripe' ? `1px solid ${AP.hairline}` : 'none', cursor: 'pointer', fontFamily: AP.sans, fontSize: 14, fontWeight: 600, background: gateway === g ? AP.ginger : 'transparent', color: gateway === g ? '#fff' : AP.sec, transition: 'all 140ms' }}>
-                {g === 'stripe' ? 'Stripe' : 'Paystack'}
-              </button>
-            ))}
-          </div>
-
           {/* Redirect notice */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: 'rgba(122,45,5,0.03)', border: `1px solid ${AP.hairline}`, borderRadius: 12, padding: '14px 16px' }}>
             <Lock size={14} style={{ color: AP.helper, flexShrink: 0, marginTop: 1 }} />
             <div style={{ fontFamily: AP.sans, fontSize: 12, color: AP.sec, lineHeight: 1.55 }}>
-              Clicking "Pay" will take you to {gateway === 'stripe' ? 'Stripe' : 'Paystack'}'s secure checkout page where you will enter your card details. Your payment information is never stored on OppDate's servers.
+              Clicking "Pay" will take you to Stripe's secure checkout page where you will enter your card details. Your payment information is never stored on OppDate's servers.
             </div>
           </div>
         </div>

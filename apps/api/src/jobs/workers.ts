@@ -53,9 +53,10 @@ const notificationWorker = new Worker<NotificationJobData>(
   },
   {
     connection: getConnection(),
-    concurrency: 5,          // reduced from 10
-    stalledInterval: 60000,  // check for stalled jobs every 60s (default: 30s)
+    concurrency: 5,
+    stalledInterval: 60000,
     maxStalledCount: 1,
+    drainDelay: 20,           // poll every 20s when idle (default: 5s)
   }
 )
 
@@ -324,9 +325,10 @@ const scheduledWorker = new Worker<ScheduledJobData>(
   },
   {
     connection: getConnection(),
-    concurrency: 1,           // cron jobs never need parallelism
-    stalledInterval: 300000,  // check for stalled jobs every 5 min (default: 30s)
+    concurrency: 1,
+    stalledInterval: 300000,
     maxStalledCount: 1,
+    drainDelay: 60,           // poll every 60s when idle (default: 5s)
   }
 )
 

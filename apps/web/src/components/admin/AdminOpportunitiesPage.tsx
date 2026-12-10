@@ -29,7 +29,7 @@ interface Listing {
   code: string
   deadline: string
   time: string
-  daysLeft: number
+  daysLeft: number | null
   oppFee: number
   instFee: number
   views: number
@@ -89,6 +89,7 @@ interface FormData {
   internalNote: string
   institutionLogoUrl: string
   sourceUrl: string
+  autoArchive: boolean
 }
 
 const TYPES = ['Scholarship', 'Internship', 'Job', 'Fellowship', 'Training', 'Research Grant']
@@ -113,7 +114,7 @@ interface ApiOpportunity {
   country: string
   region: string
   complianceCategory: 'A' | 'B' | null
-  deadline: string
+  deadline: string | null
   oppdateServiceFeeUsd: number
   institutionFeeUsd: number
   oppDateApply: boolean
@@ -130,6 +131,7 @@ interface ApiOpportunity {
   tags: string[]
   institutionLogoUrl: string | null
   sourceUrl: string | null
+  autoArchive: boolean
   createdAt: string
   updatedAt: string
   viewCount: number
@@ -156,16 +158,19 @@ const COUNTRY_FLAG: Record<string, string> = {
   'Netherlands': '\u{1F1F3}\u{1F1F1}', 'Sweden': '\u{1F1F8}\u{1F1EA}',
 }
 
-function daysLeft(deadline: string): number {
+function daysLeft(deadline: string | null): number | null {
+  if (!deadline) return null
   const diff = new Date(deadline).getTime() - Date.now()
   return Math.floor(diff / (1000 * 60 * 60 * 24))
 }
 
-function fmtDeadlineDate(deadline: string): string {
+function fmtDeadlineDate(deadline: string | null): string {
+  if (!deadline) return 'No deadline'
   return new Date(deadline).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function fmtDeadlineTime(deadline: string): string {
+function fmtDeadlineTime(deadline: string | null): string {
+  if (!deadline) return ''
   return new Date(deadline).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' UTC'
 }
 
@@ -259,6 +264,7 @@ function apiToFormData(o: ApiOpportunity): FormData {
     internalNote: '',
     institutionLogoUrl: o.institutionLogoUrl || '',
     sourceUrl: o.sourceUrl || '',
+    autoArchive: o.autoArchive ?? true,
   }
 }
 
@@ -447,7 +453,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
     return c
   }, [listings])
 
-  const isExpired = (l: Listing) => l.status === 'expired' || (l.daysLeft < 0 && l.status === 'published')
+  const isExpired = (l: Listing) => l.status === 'expired' || (l.daysLeft !== null && l.daysLeft < 0 && l.status === 'published')
 
   const statusCounts = useMemo(() => {
     const c: Record<string, number> = { All: listings.length, published: 0, draft: 0, archived: 0, expired: 0 }
@@ -467,7 +473,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
       const q = search.toLowerCase()
       rows = rows.filter(l => l.title.toLowerCase().includes(q) || l.inst.toLowerCase().includes(q) || l.type.toLowerCase().includes(q))
     }
-    if (expSoon) rows = rows.filter(l => l.daysLeft >= 0 && l.daysLeft < 14)
+    if (expSoon) rows = rows.filter(l => l.daysLeft !== null && l.daysLeft >= 0 && l.daysLeft < 14)
     return rows
   }, [listings, statusFilter, typeFilter, search, expSoon])
 
@@ -479,8 +485,9 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
     })
   }
 
-  const dlClass = (l: Listing) => l.daysLeft < 0 ? 'urgent' : l.daysLeft < 14 ? 'soon' : 'ok'
+  const dlClass = (l: Listing) => l.daysLeft === null ? 'ok' : l.daysLeft < 0 ? 'urgent' : l.daysLeft < 14 ? 'soon' : 'ok'
   const dlTip = (l: Listing) => {
+    if (l.daysLeft === null) return 'No deadline'
     if (l.daysLeft >= 0) return `Auto-archive in ${l.daysLeft} day${l.daysLeft === 1 ? '' : 's'}`
     if (l.status === 'archived') return 'Deadline passed - archived'
     return 'Deadline passed'
@@ -676,7 +683,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
             <div className="adm-mob-cards">
               {filtered.map((l, idx) => {
                 const expanded = expandedCards.has(l.id)
-                const isExpSoon = l.daysLeft >= 0 && l.daysLeft < 14
+                const isExpSoon = l.daysLeft !== null && l.daysLeft >= 0 && l.daysLeft < 14
                 return (
                   <div
                     key={l.id}
@@ -697,7 +704,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
                         <div className="adm-mob-card-stats">
                           <span className={`adm-mob-card-dl ${dlClass(l)}`}>
                             <Calendar style={{ width: 12, height: 12 }} />
-                            {l.daysLeft < 0 ? 'Expired' : l.deadline}
+                            {l.daysLeft !== null && l.daysLeft < 0 ? 'Expired' : l.deadline}
                           </span>
                           <span className="adm-mob-card-apps">{l.apps} app{l.apps === 1 ? '' : 's'}</span>
                           <span className="adm-mob-card-fee">{fmtFee(l.oppFee + l.instFee)}</span>
@@ -772,7 +779,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
                 <tbody>
                   {filtered.map((l, idx) => {
                     const sel = selected.has(l.id)
-                    const isExpSoon = l.daysLeft >= 0 && l.daysLeft < 14
+                    const isExpSoon = l.daysLeft !== null && l.daysLeft >= 0 && l.daysLeft < 14
                     const cls = [sel ? 'sel' : '', isExpSoon ? 'adm-exp-soon' : '', 'adm-animate'].filter(Boolean).join(' ')
                     return (
                       <tr key={l.id} className={cls} style={{ animationDelay: `${idx * 28}ms` }}
@@ -789,7 +796,7 @@ function ListView({ listings, role, onNew, onEdit, onQuickView, onDelete, onArch
                         <td><CatBadge cat={l.cat} /></td>
                         <td>
                           <div className={`adm-odl ${dlClass(l)}`}>
-                            <div className="adm-dl-date">{l.daysLeft < 0 ? `${l.deadline} (expired)` : l.deadline}</div>
+                            <div className="adm-dl-date">{l.daysLeft !== null && l.daysLeft < 0 ? `${l.deadline} (expired)` : l.deadline}</div>
                             <div className="adm-dl-time">{l.time}</div>
                             <div className="adm-dl-tip">{dlTip(l)}</div>
                           </div>
@@ -1294,7 +1301,7 @@ function QuickViewPanel({ listing, apiOpp, role, onClose, onEdit, onDelete, onAr
   if (!listing) return null
   const l = listing
   const total = l.oppFee + l.instFee
-  const dlCls = l.daysLeft < 0 ? 'urgent' : l.daysLeft < 14 ? 'soon' : 'ok'
+  const dlCls = l.daysLeft === null ? 'ok' : l.daysLeft < 0 ? 'urgent' : l.daysLeft < 14 ? 'soon' : 'ok'
   const rawDocs = Array.isArray(apiOpp?.requiredDocuments) ? apiOpp!.requiredDocuments as { type: string; required: boolean }[] : []
 
   return (
@@ -1745,7 +1752,7 @@ function LogoUploadField({ value, onChange }: { value: string; onChange: (url: s
 // ---- CREATE/EDIT FORM ----
 function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving }: {
   editId: string | null; listings: Listing[]; apiListings: ApiOpportunity[]; role: UserRole
-  onBack: () => void; onSaved: (kind: 'published' | 'draft', formData: FormData, deadlineIso: string) => void
+  onBack: () => void; onSaved: (kind: 'published' | 'draft', formData: FormData, deadlineIso: string | null) => void
   saving?: boolean
 }) {
   const editApiOpp = editId ? (apiListings ?? []).find(o => o.id === editId) : null
@@ -1754,6 +1761,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     cat: '', code: '', oppFee: '', instFee: '0.00', vip: false, showBadge: true, applyDisabledNote: '', status: 'draft', featured: false,
     criteria: [{ question: '', options: [{ text: 'Yes', score: 0 }, { text: 'No', score: -100 }] }], docs: [{ type: '', required: true, formats: ['PDF'], creatable: false as const }],
     dates: [], customTags: [], aiQuestions: [], valueDescription: '', internalNote: '', institutionLogoUrl: '', sourceUrl: '',
+    autoArchive: true,
   }
 
   const [form, setForm] = useState<FormData>(initial)
@@ -1815,12 +1823,12 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
   }
 
   const [deadlineDate, setDeadlineDate] = useState(() => {
-    if (!editApiOpp) return ''
+    if (!editApiOpp?.deadline) return ''
     const d = new Date(editApiOpp.deadline)
     return d.toISOString().slice(0, 10)
   })
   const [deadlineTime, setDeadlineTime] = useState(() => {
-    if (!editApiOpp) return ''
+    if (!editApiOpp?.deadline) return ''
     const d = new Date(editApiOpp.deadline)
     return d.toISOString().slice(11, 16)
   })
@@ -1870,7 +1878,7 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
       if (d.whoItsFor) update('whoItIsFor', d.whoItsFor)
       if (d.whatIsOffered) update('benefit', d.whatIsOffered)
       if (d.valueDescription) update('valueDescription', d.valueDescription)
-      if (d.tags && Array.isArray(d.tags)) update('customTags', d.tags)
+      if (d.tags && Array.isArray(d.tags)) update('customTags', d.tags.slice(0, 5))
       if (d.deadline) {
         const date = d.deadline.slice(0, 10)
         if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setDeadlineDate(date)
@@ -1922,9 +1930,8 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     s[3] = form.customTags.length > 0 ? 'complete' : 'empty'
     s[4] = form.oppFee ? 'complete' : 'incomplete'
     s[5] = form.docs.some(d => d.type?.trim()) ? 'complete' : 'empty'
-    s[6] = deadlineDate ? 'complete' : 'incomplete'
+    s[6] = deadlineDate ? 'complete' : 'empty'
     s[7] = 'complete'
-    s[8] = 'complete'
     return s
   }, [form, deadlineDate])
 
@@ -1935,9 +1942,8 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     s[3] = form.customTags.length > 0 ? form.customTags.join(', ') : 'Not started'
     s[4] = form.oppFee ? `$${total} total` : 'Not started'
     s[5] = form.docs.filter(d => d.type?.trim()).length > 0 ? `${form.docs.filter(d => d.type?.trim()).length} documents` : 'Not started'
-    s[6] = deadlineDate || 'Not started'
+    s[6] = deadlineDate || 'No deadline'
     s[7] = form.vip ? 'OppDate Apply enabled' : form.applyDisabledNote ? 'OppDate Apply disabled (note set)' : 'OppDate Apply disabled'
-    s[8] = [form.featured && 'Featured', form.showBadge ? 'Badge on' : 'Badge off'].filter(Boolean).join(', ') || STATUS_LABEL[form.status]
     return s
   }, [form, total, deadlineDate])
 
@@ -2343,6 +2349,22 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
                 )}
               </>
             )}
+            {role === 'founder' && (
+              <div className="adm-setrow">
+                <div>
+                  <div className="adm-sl">Featured listing</div>
+                  <div className="adm-sd">Pins to the top of the listings feed.</div>
+                </div>
+                <Toggle on={form.featured} onToggle={() => update('featured', !form.featured)} />
+              </div>
+            )}
+            <div className="adm-setrow">
+              <div>
+                <div className="adm-sl">OppDate Apply badge</div>
+                <div className="adm-sd">Shows a &ldquo;+ OppDate Apply&rdquo; pill on the listing card.</div>
+              </div>
+              <Toggle on={form.showBadge} onToggle={() => update('showBadge', !form.showBadge)} />
+            </div>
           </FormSection>
 
           {/* Section 5: Documents */}
@@ -2434,8 +2456,8 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
             sectionRef={el => { sectionRefs.current[6] = el }}>
             <div className="adm-field row2">
               <div className="adm-field">
-                <label className="adm-field-label">Application deadline <span className="adm-req">*</span></label>
-                <DatePicker value={deadlineDate} onChange={setDeadlineDate} required />
+                <label className="adm-field-label">Application deadline</label>
+                <DatePicker value={deadlineDate} onChange={setDeadlineDate} />
               </div>
               <div className="adm-field">
                 <label className="adm-field-label">Time &amp; timezone</label>
@@ -2461,18 +2483,18 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
               </div>
               <span className="adm-add-link" onClick={() => update('dates', [...form.dates, { label: '', date: '' }])}><Plus /> Add date</span>
             </div>
-            <div className="adm-setrow">
+            <div className="adm-setrow" style={!deadlineDate ? { opacity: 0.45, pointerEvents: 'none' } : undefined}>
               <div>
                 <div className="adm-sl">Auto-archive on deadline expiry</div>
-                <div className="adm-sd">Listing will be automatically archived when the deadline passes.</div>
+                <div className="adm-sd">{deadlineDate ? 'Listing will be automatically archived when the deadline passes.' : 'Set a deadline to enable auto-archive.'}</div>
               </div>
-              <Toggle on={true} />
+              <Toggle on={deadlineDate ? form.autoArchive : false} onToggle={() => update('autoArchive', !form.autoArchive)} />
             </div>
           </FormSection>
 
           {/* Section 7: Links */}
           <FormSection num="7" title="Links" collapsed={!!collapsed[7]} onToggle={() => toggleSection(7)}
-            summary={isMobile ? sectionSummary[7] : undefined} onNext={isMobile ? () => jumpToSection(8) : undefined}
+            summary={isMobile ? sectionSummary[7] : undefined}
             sectionRef={el => { sectionRefs.current[7] = el }}>
             <div className="adm-field">
               <label className="adm-field-label">Source URL</label>
@@ -2519,26 +2541,6 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
           </FormSection>
 
           {/* Section 8: Visibility */}
-          <FormSection num="8" title="Visibility" collapsed={!!collapsed[8]} onToggle={() => toggleSection(8)}
-            summary={isMobile ? sectionSummary[8] : undefined}
-            sectionRef={el => { sectionRefs.current[8] = el }}>
-            {role === 'founder' && (
-              <div className="adm-setrow">
-                <div>
-                  <div className="adm-sl">Featured listing</div>
-                  <div className="adm-sd">Pins to the top of the listings feed.</div>
-                </div>
-                <Toggle on={form.featured} onToggle={() => update('featured', !form.featured)} />
-              </div>
-            )}
-            <div className="adm-setrow">
-              <div>
-                <div className="adm-sl">OppDate Apply badge</div>
-                <div className="adm-sd">Shows a &ldquo;+ OppDate Apply&rdquo; pill on the listing card.</div>
-              </div>
-              <Toggle on={form.showBadge} onToggle={() => update('showBadge', !form.showBadge)} />
-            </div>
-          </FormSection>
         </div>
 
         {/* summary card (desktop only) */}
@@ -2624,19 +2626,19 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
           <div className="adm-ff-bar adm-mob-ff-bar">
             <div className="adm-ff-right adm-mob-ff-right">
               <button className={`adm-btn adm-btn-primary adm-mob-ff-publish${issues.length ? ' disabled' : ''}`}
-                onClick={() => { if (!issues.length) onSaved('published', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : new Date().toISOString()) }}>
+                onClick={() => { if (!issues.length) onSaved('published', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : null) }}>
                 <Check /> Publish listing
               </button>
-              <button className="adm-mob-ff-draft" onClick={() => onSaved('draft', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : new Date().toISOString())}>Save as draft</button>
+              <button className="adm-mob-ff-draft" onClick={() => onSaved('draft', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : null)}>Save as draft</button>
             </div>
           </div>
         ) : (
           <div className="adm-ff-bar">
             <span className="adm-ff-preview"><Eye /> Preview listing</span>
             <div className="adm-ff-right">
-              <button className="adm-btn adm-btn-ghost" onClick={() => onSaved('draft', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : new Date().toISOString())} disabled={saving}>Save as draft</button>
+              <button className="adm-btn adm-btn-ghost" onClick={() => onSaved('draft', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : null)} disabled={saving}>Save as draft</button>
               <button className={`adm-btn adm-btn-primary${issues.length || saving ? ' disabled' : ''}`}
-                onClick={() => { if (!issues.length && !saving) onSaved('published', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : new Date().toISOString()) }}>
+                onClick={() => { if (!issues.length && !saving) onSaved('published', form, deadlineDate ? `${deadlineDate}T${deadlineTime || '23:59'}:00Z` : null) }}>
                 <Check /> {saving ? 'Saving...' : 'Publish listing'}
               </button>
             </div>
@@ -3012,7 +3014,7 @@ export function AdminOpportunitiesPage() {
   const handleNew = useCallback(() => { setEditId(null); setView('form') }, [])
   const handleEdit = useCallback((id: string) => { setEditId(id); setQvId(null); setView('form') }, [])
   const handleBack = useCallback(() => { setView('list'); setEditId(null) }, [])
-  const handleSaved = useCallback((kind: 'published' | 'draft', formData: FormData, deadlineIso: string) => {
+  const handleSaved = useCallback((kind: 'published' | 'draft', formData: FormData, deadlineIso: string | null) => {
     const typeKey = Object.entries(TYPE_LABEL).find(([, v]) => v === formData.type)?.[0] || formData.type.toLowerCase()
     const payload = {
       title: formData.title,
@@ -3044,6 +3046,7 @@ export function AdminOpportunitiesPage() {
       tags: [...formData.customTags],
       ...(formData.institutionLogoUrl.trim() && { institutionLogoUrl: formData.institutionLogoUrl.trim() }),
       sourceUrl: formData.sourceUrl.trim() || null,
+      autoArchive: formData.autoArchive,
     }
     saveMutation.mutate(
       { id: editId, payload },

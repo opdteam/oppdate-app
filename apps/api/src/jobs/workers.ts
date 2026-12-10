@@ -222,14 +222,15 @@ const scheduledWorker = new Worker<ScheduledJobData>(
       }
 
       case 'opportunity_expiry_archive': {
-        const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+        const now = new Date()
         const result = await db
           .update(schema.opportunities)
-          .set({ status: 'expired', updatedAt: new Date() })
+          .set({ status: 'expired', updatedAt: now })
           .where(
             and(
               eq(schema.opportunities.status, 'published'),
-              lte(schema.opportunities.deadline, cutoff)
+              eq(schema.opportunities.autoArchive, true),
+              lte(schema.opportunities.deadline, now)
             )
           )
           .returning()

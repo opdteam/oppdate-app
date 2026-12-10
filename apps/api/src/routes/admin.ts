@@ -333,6 +333,7 @@ export async function adminRoutes(server: FastifyInstance) {
           tags: schema.opportunities.tags,
           institutionLogoUrl: schema.opportunities.institutionLogoUrl,
           sourceUrl: schema.opportunities.sourceUrl,
+          autoArchive: schema.opportunities.autoArchive,
           createdAt: schema.opportunities.createdAt,
           updatedAt: schema.opportunities.updatedAt,
           viewCount: schema.opportunities.viewCount,

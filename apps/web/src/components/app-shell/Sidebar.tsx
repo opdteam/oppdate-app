@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -108,14 +107,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                       <Crown size={10} style={{ marginRight: 4 }} />
                       Pro plan
                     </span>
-                    <Link
+                    <a
                       href="/profile?tab=account"
                       className="app-sidebar-manage-btn"
                       onClick={onClose}
                       style={{ textDecoration: 'none' }}
                     >
                       Manage
-                    </Link>
+                    </a>
                   </div>
                   {isExpiringSoon && daysLeft !== null && (
                     <span className="app-sidebar-plan-expiry">
@@ -149,7 +148,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <div className="app-sidebar-section-label">{sec.label}</div>
               <div className="app-sidebar-items">
                 {sec.items.map(item => (
-                  <Link
+                  <a
                     key={item.id}
                     href={item.href}
                     className={`app-nav-row${isActive(item.href) ? ' active' : ''}`}
@@ -161,7 +160,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                       {item.dot && <span className="nav-dot" />}
                     </span>
                     <span className="nav-label">{item.name}</span>
-                  </Link>
+                  </a>
                 ))}
               </div>
             </div>
@@ -169,10 +168,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         <div className="app-sidebar-footer">
-          <Link href="/help" className="app-nav-row footer-help" onClick={onClose}>
+          <a href="/help" className="app-nav-row footer-help" onClick={onClose}>
             <span className="nav-icon"><HelpCircle size={18} /></span>
             <span className="nav-label">Help & Support</span>
-          </Link>
+          </a>
           <button className="app-nav-row footer-logout" onClick={() => {
             clearUserToken()
             api.post('/api/v1/auth/logout').catch(() => {}).finally(() => {
@@ -183,8 +182,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <span className="nav-label">Log out</span>
           </button>
           <div style={{ display: 'flex', gap: 14, padding: '10px 16px 4px', borderTop: '1px solid rgba(255,255,255,0.06)', marginTop: 4 }}>
-            <Link href="/legal/terms" onClick={onClose} style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none', transition: 'color 140ms' }} onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')} onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}>Terms</Link>
-            <Link href="/legal/privacy" onClick={onClose} style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none', transition: 'color 140ms' }} onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')} onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}>Privacy</Link>
+            <a href="/legal/terms" onClick={onClose} style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none', transition: 'color 140ms' }} onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')} onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}>Terms</a>
+            <a href="/legal/privacy" onClick={onClose} style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none', transition: 'color 140ms' }} onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')} onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.3)')}>Privacy</a>
           </div>
         </div>
       </aside>

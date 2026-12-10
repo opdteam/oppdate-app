@@ -248,7 +248,7 @@ export const opportunities = pgTable(
     eligibilityLevel: varchar('eligibility_level', { length: 100 }), // e.g. undergraduate, postgraduate, open
     awardValueUsd: integer('award_value_usd'), // in cents, null if not applicable
     csvImportBatchId: uuid('csv_import_batch_id'),
-    deadline: timestamp('deadline').notNull(),
+    deadline: timestamp('deadline'),
     applicationOpenDate: timestamp('application_open_date'),
     oppdateServiceFeeUsd: integer('oppdate_service_fee_usd').notNull().default(0),
     institutionFeeUsd: integer('institution_fee_usd').notNull().default(0),
@@ -263,6 +263,7 @@ export const opportunities = pgTable(
     pinned: boolean('pinned').notNull().default(false),
     institutionLogoUrl: text('institution_logo_url'),
     sourceUrl: text('source_url'),
+    autoArchive: boolean('auto_archive').notNull().default(true),
     tags: jsonb('tags').notNull().default([]),
     viewCount: integer('view_count').notNull().default(0),
     applyCount: integer('apply_count').notNull().default(0),

@@ -44,7 +44,7 @@ const createOpportunitySchema = z.object({
   fieldOfStudy: z.string().max(255).optional(),
   eligibilityLevel: z.string().max(100).optional(),
   awardValueUsd: z.number().int().positive().optional(),
-  deadline: z.string().datetime(),
+  deadline: z.string().datetime().optional().nullable(),
   applicationOpenDate: z.string().datetime().optional(),
   oppdateServiceFeeUsd: z.number().int().min(0).default(0),
   institutionFeeUsd: z.number().int().min(0).default(0),
@@ -60,6 +60,7 @@ const createOpportunitySchema = z.object({
   applyDisabledNote: z.string().nullable().optional(),
   complianceCategory: z.enum(['A', 'B']).nullable().optional(),
   institutionCode: z.string().max(3).nullable().optional(),
+  autoArchive: z.boolean().optional(),
 })
 
 function makeAnthropicClient(apiKey: string): Anthropic {
@@ -349,7 +350,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
         .insert(schema.opportunities)
         .values({
           ...body.data,
-          deadline: new Date(body.data.deadline),
+          deadline: body.data.deadline ? new Date(body.data.deadline) : null,
           applicationOpenDate: body.data.applicationOpenDate ? new Date(body.data.applicationOpenDate) : null,
           createdBy: payload.id,
           slug: generateSlug(body.data.title),
@@ -383,7 +384,7 @@ export async function opportunityRoutes(server: FastifyInstance) {
         .update(schema.opportunities)
         .set({
           ...rest,
-          ...(deadline !== undefined && { deadline: new Date(deadline) }),
+          ...(deadline !== undefined && { deadline: deadline ? new Date(deadline) : null }),
           ...(applicationOpenDate !== undefined && { applicationOpenDate: new Date(applicationOpenDate) }),
           updatedAt: new Date(),
         })
@@ -515,7 +516,7 @@ IMPORTANT RULES:
 - ALWAYS fill "whoItsFor" with HTML. Even if the page is vague, state what you can infer (e.g. "Open to professionals with experience in accounting" for a job listing).
 - ALWAYS fill "whatIsOffered" with HTML. For jobs: salary, benefits, growth opportunities. For scholarships: tuition, stipend, travel, etc.
 - ALWAYS fill "type". Pick the closest match.
-- ALWAYS fill "tags" with at least 3-5 relevant tags.
+- ALWAYS fill "tags" with 3-5 relevant tags (max 5).
 - ALWAYS fill "requiredDocuments". If not explicitly stated, infer standard requirements (jobs need CV + cover letter, scholarships need transcripts + essays + references).
 - For "summary", keep under 280 characters, plain text only.
 - For dates, use the current/upcoming year if only month and day are mentioned.

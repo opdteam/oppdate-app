@@ -28,6 +28,7 @@ interface UpgradeModalProps {
 export function UpgradeModal({ onClose }: UpgradeModalProps) {
   const [interval, setInterval] = useState<'monthly' | 'yearly'>('yearly')
   const [tier, setTier] = useState<'general' | 'regional'>('general')
+  const [tierLoaded, setTierLoaded] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
@@ -42,8 +43,8 @@ export function UpgradeModal({ onClose }: UpgradeModalProps) {
   // Fetch pricing tier from backend (IP-based, not spoofable by user)
   useEffect(() => {
     api.get('/api/v1/payments/pricing-tier')
-      .then(res => { setTier(res.data?.data?.tier ?? 'general') })
-      .catch(() => { /* default to general on failure */ })
+      .then(res => { setTier(res.data?.data?.tier ?? 'general'); setTierLoaded(true) })
+      .catch(() => { setTierLoaded(true) })
   }, [])
 
   useEffect(() => {
@@ -176,6 +177,8 @@ export function UpgradeModal({ onClose }: UpgradeModalProps) {
           display: 'flex', alignItems: 'center', gap: 0,
           background: 'rgba(42,18,6,0.06)', borderRadius: 10, padding: 3,
           marginBottom: 16,
+          opacity: tierLoaded ? 1 : 0,
+          transition: `opacity 200ms ${EASE}`,
         }}>
           {(['monthly', 'yearly'] as const).map(opt => (
             <button
@@ -210,6 +213,8 @@ export function UpgradeModal({ onClose }: UpgradeModalProps) {
           background: 'rgba(122,45,5,0.04)',
           border: `1px solid rgba(122,45,5,0.12)`,
           borderRadius: 14, padding: '18px 20px', marginBottom: 6,
+          opacity: tierLoaded ? 1 : 0,
+          transition: `opacity 200ms ${EASE}`,
         }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
             <span style={{

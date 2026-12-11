@@ -4,7 +4,7 @@ import { Providers } from './providers'
 
 export const metadata: Metadata = {
   title: {
-    default: 'OppDate - Intelligent. Warm. Elevated.',
+    default: 'OppDate - Apply to Global Opportunities Smartly',
     template: '%s | OppDate',
   },
   description: 'Discover and apply to global internships, scholarships, training programmes, and entry-level jobs - with AI-powered applications handled entirely on your behalf.',
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'OppDate',
-    title: 'OppDate - Intelligent. Warm. Elevated.',
+    title: 'OppDate - Apply to Global Opportunities Smartly',
     description: 'AI-powered opportunity application platform. Discover. Apply. Land it.',
     images: [{ url: '/og-image.png', width: 1200, height: 630 }],
   },

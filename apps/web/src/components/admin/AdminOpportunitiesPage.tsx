@@ -90,9 +90,11 @@ interface FormData {
   institutionLogoUrl: string
   sourceUrl: string
   autoArchive: boolean
+  awardLabel: string
+  awardValue: string
 }
 
-const TYPES = ['Scholarship', 'Internship', 'Job', 'Fellowship', 'Training', 'Research Grant']
+const TYPES = ['Scholarship', 'Internship', 'Job', 'Fellowship', 'Training', 'Research Grant', 'Volunteering', 'Competition', 'Relocation']
 const FORMAT_OPTIONS = ['PDF', 'DOCX', 'JPG', 'PNG']
 const TZ_OPTIONS = ['GMT', 'EST', 'WAT', 'CET', 'CST', 'PST', 'SAST', 'WET']
 const STATUS_LABEL: Record<OppStatus, string> = { published: 'Published', draft: 'Draft', archived: 'Archived', expired: 'Expired' }
@@ -131,6 +133,8 @@ interface ApiOpportunity {
   tags: string[]
   institutionLogoUrl: string | null
   sourceUrl: string | null
+  awardValueUsd: number | null
+  awardLabel: string | null
   autoArchive: boolean
   createdAt: string
   updatedAt: string
@@ -265,6 +269,8 @@ function apiToFormData(o: ApiOpportunity): FormData {
     institutionLogoUrl: o.institutionLogoUrl || '',
     sourceUrl: o.sourceUrl || '',
     autoArchive: o.autoArchive ?? true,
+    awardLabel: o.awardLabel || '',
+    awardValue: o.awardValueUsd ? (o.awardValueUsd / 100).toFixed(2) : '',
   }
 }
 
@@ -360,6 +366,52 @@ function CustomSelect({ value, options, placeholder, onChange, className }: {
           ))}
         </div>,
         document.body
+      )}
+    </div>
+  )
+}
+
+function ComboInput({ value, options, placeholder, onChange }: {
+  value: string; options: string[]; placeholder: string; onChange: (v: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (wrapRef.current?.contains(e.target as Node)) return
+      setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+
+  const filtered = options.filter(o => o.toLowerCase().includes((query || value).toLowerCase()))
+
+  return (
+    <div ref={wrapRef} style={{ position: 'relative' }}>
+      <div className="adm-csel" style={{ cursor: 'text' }} onClick={() => { inputRef.current?.focus(); setOpen(true) }}>
+        <div className="adm-csel-trigger" style={{ padding: 0 }}>
+          <input ref={inputRef} className="adm-inp" style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%' }}
+            placeholder={placeholder} value={query || value}
+            onFocus={() => { setOpen(true); setQuery(value) }}
+            onChange={e => { setQuery(e.target.value); onChange(e.target.value); setOpen(true) }}
+          />
+          <ChevronDown className="adm-csel-arrow" style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setOpen(!open) }} />
+        </div>
+      </div>
+      {open && filtered.length > 0 && (
+        <div className="adm-csel-drop" style={{ display: 'block', position: 'absolute', top: '100%', left: 0, width: '100%', marginTop: 4, zIndex: 50 }}>
+          {filtered.map(o => (
+            <div key={o} className={`adm-csel-opt${value === o ? ' sel-on' : ''}`}
+              onClick={() => { onChange(o); setQuery(''); setOpen(false) }}>
+              {o}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
@@ -1762,6 +1814,8 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
     criteria: [{ question: '', options: [{ text: 'Yes', score: 0 }, { text: 'No', score: -100 }] }], docs: [{ type: '', required: true, formats: ['PDF'], creatable: false as const }],
     dates: [], customTags: [], aiQuestions: [], valueDescription: '', internalNote: '', institutionLogoUrl: '', sourceUrl: '',
     autoArchive: true,
+    awardLabel: '',
+    awardValue: '',
   }
 
   const [form, setForm] = useState<FormData>(initial)
@@ -1877,7 +1931,11 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
       if (d.about) update('about', d.about)
       if (d.whoItsFor) update('whoItIsFor', d.whoItsFor)
       if (d.whatIsOffered) update('benefit', d.whatIsOffered)
-      if (d.valueDescription) update('valueDescription', d.valueDescription)
+      if (d.valueDescription) {
+        update('valueDescription', d.valueDescription)
+        update('awardLabel', d.valueDescription)
+      }
+      if (d.awardValueUsd) update('awardValue', (d.awardValueUsd / 100).toFixed(2))
       if (d.tags && Array.isArray(d.tags)) update('customTags', d.tags.slice(0, 5))
       if (d.deadline) {
         const date = d.deadline.slice(0, 10)
@@ -2042,9 +2100,8 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
             />
             <div className="adm-field">
               <label className="adm-field-label">Opportunity type <span className="adm-req">*</span></label>
-              <CustomSelect value={form.type} placeholder="Select type..."
-                options={TYPES.map(t => ({ value: t, label: t }))}
-                onChange={v => update('type', v)} />
+              <ComboInput value={form.type} placeholder="Select or type a custom type..."
+                options={TYPES} onChange={v => update('type', v)} />
             </div>
             <div className="adm-field">
               <label className="adm-field-label">Summary <span className="adm-req">*</span></label>
@@ -2274,6 +2331,18 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
             <div className="adm-total-due">
               <span className="adm-tl">Total user pays</span>
               <span className="adm-tv">${total}</span>
+            </div>
+            <div className="adm-field row2" style={{ marginTop: 16 }}>
+              <div className="adm-field">
+                <label className="adm-field-label">Award label</label>
+                <input className="adm-inp" value={form.awardLabel} placeholder="e.g. Full tuition + monthly stipend" onChange={e => update('awardLabel', e.target.value)} />
+                <span className="adm-field-help">Shown on the listing card. Leave blank if not applicable.</span>
+              </div>
+              <div className="adm-field">
+                <label className="adm-field-label">Award value (USD)</label>
+                <input className="adm-inp" value={form.awardValue} placeholder="0.00" onChange={e => update('awardValue', e.target.value)} />
+                <span className="adm-field-help">Numeric value in dollars for filtering. Leave blank if no fixed amount.</span>
+              </div>
             </div>
             {isMobile ? (
               <div className="adm-mob-disclosure">
@@ -3047,6 +3116,8 @@ export function AdminOpportunitiesPage() {
       ...(formData.institutionLogoUrl.trim() && { institutionLogoUrl: formData.institutionLogoUrl.trim() }),
       sourceUrl: formData.sourceUrl.trim() || null,
       autoArchive: formData.autoArchive,
+      awardLabel: formData.awardLabel.trim() || null,
+      awardValueUsd: formData.awardValue ? Math.round(parseFloat(formData.awardValue) * 100) : null,
     }
     saveMutation.mutate(
       { id: editId, payload },

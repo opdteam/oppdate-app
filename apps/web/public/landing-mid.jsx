@@ -71,29 +71,29 @@ function WhatYouGet() {
 
   return (
     <section style={{ background: 'var(--surface-card)' }}>
-      <div className="wrap" style={{ padding: '80px var(--container-pad)' }}>
-        <Eyebrow style={{ marginBottom: 16 }}>What you get</Eyebrow>
+      <div className="wrap" style={{ padding: '56px var(--container-pad)' }}>
+        <Eyebrow style={{ marginBottom: 12 }}>What you get</Eyebrow>
         <h2 style={{ maxWidth: '22ch' }}>Everything you need, in one place.</h2>
-        <div className="cards4 wyg" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 24, marginTop: 48, alignItems: 'stretch' }}>
+        <div className="cards4 wyg" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0,1fr))', gap: 20, marginTop: 28, alignItems: 'stretch' }}>
           {leads.map((c) =>
-          <Card key={c.title} data-reveal style={{ gridColumn: 'span 3', display: 'flex', flexDirection: 'column', padding: 40 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <Card key={c.title} data-reveal style={{ gridColumn: 'span 3', display: 'flex', flexDirection: 'column', padding: 28 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                 <CardIcon name={c.icon} big />
                 {c.hint}
               </span>
-              <Badge tone="premium" style={{ alignSelf: 'flex-start', marginTop: 24 }}>Available with Premium</Badge>
-              <h3 data-no-reveal style={{ marginTop: 16, fontSize: 30, lineHeight: 1.2 }}>{c.title}</h3>
-              <p data-no-reveal style={{ marginTop: 14, fontSize: 17, lineHeight: 'var(--type-body-leading)', color: 'var(--text-body)', maxWidth: '40ch' }}>{c.body}</p>
-              <img src={c.img.src} alt={c.img.alt} loading="lazy" style={{ display: 'block', width: '100%', marginTop: 28, borderRadius: 'var(--radius-frame)', border: '1px solid var(--line)' }} />
+              <Badge tone="premium" style={{ alignSelf: 'flex-start', marginTop: 14 }}>Available with Premium</Badge>
+              <h3 data-no-reveal style={{ marginTop: 12, fontSize: 24, lineHeight: 1.2 }}>{c.title}</h3>
+              <p data-no-reveal style={{ marginTop: 10, fontSize: 15, lineHeight: 'var(--type-body-leading)', color: 'var(--text-body)', maxWidth: '40ch' }}>{c.body}</p>
+              <img src={c.img.src} alt={c.img.alt} loading="lazy" style={{ display: 'block', width: '100%', marginTop: 18, borderRadius: 'var(--radius-frame)', border: '1px solid var(--line)' }} />
             </Card>
           )}
           {rest.map(([t, d, icon]) =>
-          <Card key={t} data-reveal style={{ gridColumn: 'span 2', display: 'flex', gap: 18, alignItems: 'flex-start' }}>
+          <Card key={t} data-reveal style={{ gridColumn: 'span 2', display: 'flex', gap: 14, alignItems: 'flex-start' }}>
               <CardIcon name={icon} />
               <span style={{ minWidth: 0 }}>
                 <Badge tone="premium">Available with Premium</Badge>
-                <h3 data-no-reveal style={{ marginTop: 12, fontSize: 21 }}>{t}</h3>
-                <p data-no-reveal style={{ marginTop: 10, fontSize: 15, lineHeight: 'var(--type-body-leading)', color: 'var(--text-body)' }}>{d}</p>
+                <h3 data-no-reveal style={{ marginTop: 8, fontSize: 18 }}>{t}</h3>
+                <p data-no-reveal style={{ marginTop: 6, fontSize: 14, lineHeight: 'var(--type-body-leading)', color: 'var(--text-body)' }}>{d}</p>
               </span>
             </Card>
           )}

@@ -16,6 +16,7 @@ export interface ApiOpportunity {
   oppdateServiceFeeUsd: number // cents
   institutionFeeUsd: number    // cents
   awardValueUsd: number | null // cents
+  awardLabel: string | null
   tags: string[]
   featured: boolean
   pinned: boolean
@@ -72,11 +73,14 @@ function deriveOrgInitials(name: string): string {
 }
 
 function deriveFunding(item: ApiOpportunity): Funding | null {
-  if (!item.awardValueUsd) return null
+  if (!item.awardLabel && !item.awardValueUsd) return null
+  const amount = item.awardValueUsd ? item.awardValueUsd / 100 : null
+  const label = item.awardLabel
+    || (amount ? `$${amount.toLocaleString()}` : null)
   return {
     type:     'fully_funded',
-    label:    item.awardValueUsd ? `$${(item.awardValueUsd / 100).toLocaleString()}` : null,
-    amount:   item.awardValueUsd ? item.awardValueUsd / 100 : null,
+    label,
+    amount,
     currency: 'USD',
     period:   null,
   }

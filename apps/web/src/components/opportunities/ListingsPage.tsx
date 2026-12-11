@@ -36,8 +36,8 @@ const HAIRLINE = 'rgba(42,18,6,0.08)'
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 const FUND_TAGS = ['Fully funded', 'Partially funded', 'Stipend', 'Travel included', 'Accommodation', 'Health insurance']
 
-type FilterId = 'All' | 'Scholarships' | 'Internships' | 'Jobs' | 'Training' | 'Funded only'
-const FILTERS: FilterId[] = ['All', 'Scholarships', 'Internships', 'Jobs', 'Training', 'Funded only']
+type FilterId = 'All' | 'Scholarships' | 'Internships' | 'Jobs' | 'Training'
+const FILTERS: FilterId[] = ['All', 'Scholarships', 'Internships', 'Jobs', 'Training']
 
 const FILTER_TO_PARAM: Record<FilterId, string> = {
   'All': '',
@@ -45,7 +45,6 @@ const FILTER_TO_PARAM: Record<FilterId, string> = {
   'Internships': 'internships',
   'Jobs': 'jobs',
   'Training': 'training',
-  'Funded only': 'funded',
 }
 const PARAM_TO_FILTER: Record<string, FilterId> = Object.fromEntries(
   Object.entries(FILTER_TO_PARAM).map(([k, v]) => [v, k as FilterId])
@@ -89,7 +88,6 @@ const FILTER_TO_API: Record<string, Partial<ListingFilters>> = {
   Internships:  { type: 'internship' },
   Jobs:         { type: 'entry_level_job' },
   Training:     { type: 'training_bootcamp' },
-  'Funded only': { funded: true },
 }
 
 function deriveFlag(countryCode: string | null | undefined): string {
@@ -153,6 +151,7 @@ interface ApiDetailRow {
   showBadge: boolean
   deadline: string
   awardValueUsd: number | null
+  awardLabel: string | null
   oppdateServiceFeeUsd: number
   institutionFeeUsd: number
   tags: string[]
@@ -164,11 +163,12 @@ interface ApiDetailRow {
 function detailRowToOpportunity(row: ApiDetailRow): Opportunity {
   const daysLeft = Math.ceil((new Date(row.deadline).getTime() - Date.now()) / 86400000)
   const closesLabel = format(parseISO(row.deadline), 'EEE, d MMM')
-  const awardLabel = row.awardValueUsd
-    ? row.awardValueUsd >= 100000
-      ? 'Fully funded'
-      : `USD ${(row.awardValueUsd / 100).toLocaleString()}`
-    : null
+  const awardLabel = row.awardLabel
+    || (row.awardValueUsd
+      ? row.awardValueUsd >= 100000
+        ? 'Fully funded'
+        : `USD ${(row.awardValueUsd / 100).toLocaleString()}`
+      : null)
 
   const svc = row.oppdateServiceFeeUsd
     ? `USD ${(row.oppdateServiceFeeUsd / 100).toFixed(0)}`

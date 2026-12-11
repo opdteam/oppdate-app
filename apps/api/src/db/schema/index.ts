@@ -233,7 +233,7 @@ export const opportunities = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     title: varchar('title', { length: 500 }).notNull(),
     slug: varchar('slug', { length: 600 }).notNull(),
-    type: opportunityTypeEnum('type').notNull(),
+    type: varchar('type', { length: 100 }).notNull(),
     status: opportunityStatusEnum('status').notNull().default('draft'),
     institution: varchar('institution', { length: 500 }).notNull(),
     country: varchar('country', { length: 100 }).notNull(),
@@ -247,6 +247,7 @@ export const opportunities = pgTable(
     fieldOfStudy: varchar('field_of_study', { length: 255 }),
     eligibilityLevel: varchar('eligibility_level', { length: 100 }), // e.g. undergraduate, postgraduate, open
     awardValueUsd: integer('award_value_usd'), // in cents, null if not applicable
+    awardLabel: varchar('award_label', { length: 255 }), // e.g. "Full tuition + monthly stipend"
     csvImportBatchId: uuid('csv_import_batch_id'),
     deadline: timestamp('deadline'),
     applicationOpenDate: timestamp('application_open_date'),

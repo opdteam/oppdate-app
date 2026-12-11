@@ -650,7 +650,7 @@ function ReviewScreen({ session, slot, mob, onBack }: {
       const booking = bookingRes.data.data
 
       // Step 2: create a payment checkout session
-      const paymentRes = await api.post<{ data: { checkoutUrl: string } }>('/api/v1/payments/create-session', {
+      const paymentRes = await api.post<{ data: { checkoutUrl: string } }>('/api/v1/payments/checkout', {
         purpose: 'consultation',
         referenceId: booking.id,
         gateway: 'stripe',

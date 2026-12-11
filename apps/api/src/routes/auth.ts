@@ -224,6 +224,10 @@ export async function authRoutes(server: FastifyInstance) {
       .set({ lastLoginAt: new Date() })
       .where(eq(schema.users.id, user.id));
 
+    const loginMail = securityAlertEmail(user.name, "New sign-in to your account")
+    loginMail.to = user.email
+    enqueueEmail(loginMail).catch(() => {})
+
     const accessToken = server.jwt.sign({
       id: user.id,
       email: user.email,
@@ -705,6 +709,10 @@ export async function authRoutes(server: FastifyInstance) {
       const welcome = welcomeEmail(user.name);
       welcome.to = user.email;
       enqueueEmail(welcome).catch(() => {});
+    } else {
+      const loginMail = securityAlertEmail(user.name, "New sign-in to your account via Google")
+      loginMail.to = user.email
+      enqueueEmail(loginMail).catch(() => {})
     }
 
     return ok(

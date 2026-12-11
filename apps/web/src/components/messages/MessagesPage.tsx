@@ -8,6 +8,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
 import { keys, fetchers, ApiThread } from '@/lib/queries'
 import { useWebSocket } from '@/hooks/useWebSocket'
+import { useUser } from '@/lib/UserContext'
+import { UpgradeModal } from '@/components/premium/UpgradeModal'
 
 function useIsMobile(bp = 960) {
   const [m, setM] = useState(false)
@@ -1184,6 +1186,8 @@ function MessageInput({
   onSent: (msg: ApiMessage) => void
   sendEvent: (e: object) => void
 }) {
+  const { isPremium } = useUser()
+  const [gateOpen, setGateOpen] = useState(false)
   const [value, setValue] = useState('')
   const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -1280,6 +1284,7 @@ function MessageInput({
     const trimmed = value.trim()
     const hasDoc = uploadState === 'done' && uploadedDoc
     if (!trimmed && !hasDoc) return
+    if (!isPremium) { setGateOpen(true); return }
     stopTyping()
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
     setSendState('sending')
@@ -1303,7 +1308,7 @@ function MessageInput({
     } catch {
       setSendState('idle')
     }
-  }, [value, uploadState, uploadedDoc, sendState, threadId, onSent, stopTyping])
+  }, [value, uploadState, uploadedDoc, sendState, threadId, onSent, stopTyping, isPremium])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -1343,6 +1348,8 @@ function MessageInput({
   const overWarning = charCount >= 800
 
   return (
+    <>
+    {gateOpen && <UpgradeModal onClose={() => setGateOpen(false)} />}
     <div style={{
       padding: compact ? '10px 12px' : '16px 22px',
       borderTop: compact ? 'none' : '1px solid var(--app-hairline)',
@@ -1486,6 +1493,7 @@ function MessageInput({
         </button>
       </div>
     </div>
+    </>
   )
 }
 

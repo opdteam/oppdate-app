@@ -1505,8 +1505,10 @@ function GuideMessageInput({
   onSendText?: string | null
   onThinkingChange?: (thinking: boolean) => void
 }) {
+  const { isPremium } = useUser()
   const [value, setValue] = useState('')
   const [sendState, setSendState] = useState<'idle' | 'sending'>('idle')
+  const [gateOpen, setGateOpen] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Handle external send trigger (from chips)
@@ -1528,6 +1530,7 @@ function GuideMessageInput({
   const doSend = useCallback(async (text?: string) => {
     const msg = (text ?? value).trim()
     if (!msg || sendState === 'sending') return
+    if (!isPremium) { setGateOpen(true); return }
     setSendState('sending')
     onThinkingChange?.(true)
     if (navigator.vibrate) navigator.vibrate(10)
@@ -1544,7 +1547,7 @@ function GuideMessageInput({
       setSendState('idle')
       onThinkingChange?.(false)
     }
-  }, [value, sendState, onSent, onThinkingChange])
+  }, [value, sendState, onSent, onThinkingChange, isPremium])
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -1554,6 +1557,7 @@ function GuideMessageInput({
   }, [doSend])
 
   return (
+    <>{gateOpen && <UpgradeModal onClose={() => setGateOpen(false)} />}
     <div style={{
       padding: compact ? '10px 12px' : '16px 22px',
       borderTop: compact ? 'none' : '1px solid var(--app-hairline)',
@@ -1601,6 +1605,7 @@ function GuideMessageInput({
         </button>
       </div>
     </div>
+    </>
   )
 }
 

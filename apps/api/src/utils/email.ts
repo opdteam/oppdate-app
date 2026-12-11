@@ -625,14 +625,14 @@ export function securityAlertEmail(
   event: string,
 ): EmailParams {
   const body = `
-    ${heroBlock("&#9888;", "#fde8e8", "#ef4444", "Security Notice", "We detected activity on your account.")}
+    ${heroBlock("&#9888;", "#fef9e7", "#d97706", "Security Notice", "We detected activity on your account.")}
     <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 36px 32px;">
       ${greeting(userName)}
       ${bodyText(`<p style="margin:0 0 20px;">We detected the following activity on your OppDate account:</p>`)}
 
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fca5a5;border-radius:10px;overflow:hidden;margin:0 0 24px;">
-        <tr><td style="background:#fef2f2;padding:18px 20px;">
-          <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#7f1d1d;font-weight:600;">${event}</p>
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fcd34d;border-radius:10px;overflow:hidden;margin:0 0 24px;">
+        <tr><td style="background:#fefce8;padding:18px 20px;">
+          <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#713f12;font-weight:600;">${event}</p>
         </td></tr>
       </table>
 

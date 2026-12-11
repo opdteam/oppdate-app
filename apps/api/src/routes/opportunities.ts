@@ -152,10 +152,10 @@ export async function opportunityRoutes(server: FastifyInstance) {
       if (search.length >= 3) {
         conditions.push(
           sql`(
-            ${schema.opportunities.title} % ${search}
-            OR ${schema.opportunities.institution} % ${search}
-            OR word_similarity(${search}, ${schema.opportunities.title}) > 0.3
-            OR word_similarity(${search}, ${schema.opportunities.institution}) > 0.3
+            ${schema.opportunities.title} % ${search}::text
+            OR ${schema.opportunities.institution} % ${search}::text
+            OR word_similarity(${search}::text, ${schema.opportunities.title}) > 0.3
+            OR word_similarity(${search}::text, ${schema.opportunities.institution}) > 0.3
             OR ${schema.opportunities.title} ILIKE ${'%' + search + '%'}
             OR ${schema.opportunities.institution} ILIKE ${'%' + search + '%'}
             OR ${schema.opportunities.summary} ILIKE ${'%' + search + '%'}
@@ -177,8 +177,8 @@ export async function opportunityRoutes(server: FastifyInstance) {
 
     const orderBy = useRelevanceSort
       ? sql`greatest(
-          similarity(${schema.opportunities.title}, ${search}),
-          similarity(${schema.opportunities.institution}, ${search})
+          similarity(${schema.opportunities.title}, ${search}::text),
+          similarity(${schema.opportunities.institution}, ${search}::text)
         ) DESC`
       : sortOrder === 'asc'
         ? asc(schema.opportunities[sortBy as keyof typeof schema.opportunities] as any)

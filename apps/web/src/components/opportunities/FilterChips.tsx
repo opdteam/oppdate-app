@@ -12,7 +12,6 @@ const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'internship',  label: 'Internships' },
   { id: 'graduate',    label: 'Graduate roles' },
   { id: 'training',    label: 'Training' },
-  { id: 'funded',      label: 'Funded only' },
   { id: 'afm',         label: 'OppDate Apply' },
 ]
 

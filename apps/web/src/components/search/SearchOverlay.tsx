@@ -22,7 +22,6 @@ const TYPE_PILLS: FilterPill[] = [
   { label: 'Internships',    param: 'type', value: 'internship' },
   { label: 'Graduate roles', param: 'type', value: 'entry_level_job' },
   { label: 'Training',       param: 'type', value: 'training_bootcamp' },
-  { label: 'Funded only',    param: 'funded', value: 'true' },
   { label: 'OppDate Apply',  param: 'oppdate_apply', value: 'true' },
 ]
 

@@ -47,7 +47,7 @@ function iconCircle(char: string, bg: string, fg: string, size = 48): string {
 }
 
 
-function layout(preheader: string, bodyContent: string): string {
+function layout(preheader: string, bodyContent: string, opts?: { hideSignoff?: boolean }): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -113,12 +113,11 @@ function layout(preheader: string, bodyContent: string): string {
         </tr>
 
         <!-- Sign-off -->
-        <tr>
+        ${opts?.hideSignoff ? '' : `<tr>
           <td align="center" style="padding:8px 36px 20px;">
             <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#c4881c;font-style:italic;letter-spacing:0.3px;font-weight:700;">Stay OppDated.</p>
-            <p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#a09070;">Thank you for being part of the OppDate community.</p>
           </td>
-        </tr>
+        </tr>`}
 
         <!-- Footer -->
         <tr>
@@ -647,7 +646,7 @@ export function securityAlertEmail(
   return {
     to: "",
     subject: "OppDate account security notice",
-    html: layout("We detected new activity on your OppDate account.", body),
+    html: layout("We detected new activity on your OppDate account.", body, { hideSignoff: true }),
   };
 }
 

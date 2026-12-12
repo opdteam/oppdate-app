@@ -2344,6 +2344,44 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
                 <span className="adm-field-help">Numeric value in dollars for filtering. Leave blank if no fixed amount.</span>
               </div>
             </div>
+            <div className="adm-setrow">
+              <div>
+                <div className="adm-sl">OppDate Apply enabled</div>
+                <div className="adm-sd">
+                  Disable to publish informational listings without opening the application flow.
+                </div>
+              </div>
+              <Toggle on={form.vip}
+                onToggle={() => {
+                  const next = !form.vip
+                  update('vip', next)
+                  if (!next) update('cat', '')
+                }} />
+            </div>
+            {!form.vip && (
+              <div className="adm-setrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div className="adm-sl">Apply disabled note</div>
+                    <div className="adm-sd">
+                      Show a note on the listing explaining why OppDate Apply is unavailable and suggest mentorship.
+                    </div>
+                  </div>
+                  <Toggle on={!!form.applyDisabledNote}
+                    onToggle={() => update('applyDisabledNote', form.applyDisabledNote ? '' : 'This opportunity requires applications to be submitted directly through their own portal. We recommend using our mentorship service for guided support with your application.')} />
+                </div>
+                {!!form.applyDisabledNote && (
+                  <textarea
+                    className="adm-inp"
+                    rows={3}
+                    value={form.applyDisabledNote}
+                    onChange={e => update('applyDisabledNote', e.target.value)}
+                    placeholder="Explain why OppDate Apply isn't available for this opportunity..."
+                    style={{ resize: 'vertical', minHeight: 72 }}
+                  />
+                )}
+              </div>
+            )}
             {isMobile ? (
               <div className="adm-mob-disclosure">
                 <button className="adm-mob-disclosure-btn" onClick={() => setFeesAdvancedOpen(!feesAdvancedOpen)}>
@@ -2569,44 +2607,6 @@ function FormView({ editId, listings, apiListings, role, onBack, onSaved, saving
               <label className="adm-field-label">Source URL</label>
               <input className="adm-inp" placeholder="https://..." value={form.sourceUrl} onChange={e => update('sourceUrl', e.target.value)} />
             </div>
-            <div className="adm-setrow">
-              <div>
-                <div className="adm-sl">OppDate Apply enabled</div>
-                <div className="adm-sd">
-                  Disable to publish informational listings without opening the application flow.
-                </div>
-              </div>
-              <Toggle on={form.vip}
-                onToggle={() => {
-                  const next = !form.vip
-                  update('vip', next)
-                  if (!next) update('cat', '')
-                }} />
-            </div>
-            {!form.vip && (
-              <div className="adm-setrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div className="adm-sl">Apply disabled note</div>
-                    <div className="adm-sd">
-                      Show a note on the listing explaining why OppDate Apply is unavailable and suggest mentorship.
-                    </div>
-                  </div>
-                  <Toggle on={!!form.applyDisabledNote}
-                    onToggle={() => update('applyDisabledNote', form.applyDisabledNote ? '' : 'This opportunity requires applications to be submitted directly through their own portal. We recommend using our mentorship service for guided support with your application.')} />
-                </div>
-                {!!form.applyDisabledNote && (
-                  <textarea
-                    className="adm-inp"
-                    rows={3}
-                    value={form.applyDisabledNote}
-                    onChange={e => update('applyDisabledNote', e.target.value)}
-                    placeholder="Explain why OppDate Apply isn't available for this opportunity..."
-                    style={{ resize: 'vertical', minHeight: 72 }}
-                  />
-                )}
-              </div>
-            )}
           </FormSection>
 
           {/* Section 8: Visibility */}

@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import { db, schema } from '../db'
 import { eq, and, desc, asc, sql, ilike, or, gte, lte, lt, notInArray, gt, aliasedTable } from 'drizzle-orm'
-import { ok, created, badRequest, notFound, forbidden, paginated, unauthorised } from '../utils/response'
+import { ok, created, badRequest, notFound, forbidden, paginated, unauthorised, serverError } from '../utils/response'
 import { requireRole, requireModule } from '../middleware/auth'
 import { setAdminAuthCookies, clearAdminAuthCookies } from '../utils/cookies'
 import argon2 from 'argon2'
@@ -1962,9 +1962,9 @@ export async function adminRoutes(server: FastifyInstance) {
           title: z.string().min(1).max(500),
           slug: z.string().min(1).max(600),
           author: z.string().min(1).max(255),
-          description: z.string().min(1),
-          coverImageUrl: z.string().url(),
-          fileUrl: z.string().url(),
+          description: z.string().default(''),
+          coverImageUrl: z.string().url().optional(),
+          fileUrl: z.string().url().optional(),
           priceUsd: z.number().int().min(0),
           premiumPriceUsd: z.number().int().min(0).nullable().optional(),
           pageCount: z.number().int().min(1).nullable().optional(),
@@ -1978,14 +1978,35 @@ export async function adminRoutes(server: FastifyInstance) {
 
       if (!body.success) return badRequest(reply, body.error.errors[0].message)
 
-      const [row] = await db
-        .insert(schema.ebooks)
-        .values({ ...body.data, whatsInside: body.data.whatsInside ?? [] })
-        .returning()
+      const status = body.data.status ?? 'unpublished'
+      if (status === 'published') {
+        if (!body.data.description) return badRequest(reply, 'Description is required to publish.')
+        if (!body.data.coverImageUrl) return badRequest(reply, 'Cover image is required to publish.')
+        if (!body.data.fileUrl) return badRequest(reply, 'eBook file is required to publish.')
+      }
 
-      await auditLog(admin.id, 'ebook.create', 'ebook', row.id, { title: row.title }, request.ip)
+      let slug = body.data.slug
+      const [existing] = await db.select({ id: schema.ebooks.id }).from(schema.ebooks).where(eq(schema.ebooks.slug, slug)).limit(1)
+      if (existing) slug = slug + '-' + Date.now().toString(36).slice(-4)
 
-      return created(reply, row)
+      try {
+        const [row] = await db
+          .insert(schema.ebooks)
+          .values({
+            ...body.data,
+            slug,
+            coverImageUrl: body.data.coverImageUrl || '',
+            fileUrl: body.data.fileUrl || '',
+            whatsInside: body.data.whatsInside ?? [],
+          })
+          .returning()
+
+        await auditLog(admin.id, 'ebook.create', 'ebook', row.id, { title: row.title }, request.ip)
+        return created(reply, row)
+      } catch (err) {
+        server.log.error('Ebook create failed: ' + (err as Error).message)
+        return serverError(reply, 'Failed to create ebook.')
+      }
     }
   )
 

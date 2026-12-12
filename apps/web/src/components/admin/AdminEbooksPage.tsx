@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, extractApiError } from '@/lib/api'
 import { createPortal } from 'react-dom'
 import {
-  Plus, ChevronLeft, X, Check, Edit3, EyeOff, Trash2, ArrowRight, ArrowLeft,
+  Plus, ChevronLeft, ChevronDown, X, Check, Edit3, EyeOff, Trash2, ArrowRight, ArrowLeft,
   BookOpen, Upload, Image as ImageIcon, FileText, BarChart3, AlertTriangle, RotateCw,
 } from 'lucide-react'
 
@@ -52,6 +52,60 @@ type Ebook = {
 }
 
 const EBOOK_CATEGORIES = ['Scholarships', 'Visa & Immigration', 'Career Guidance', 'Test Preparation', 'Interview Preparation']
+
+function ComboInput({ value, options, placeholder, onChange, className }: {
+  value: string; options: string[]; placeholder: string; onChange: (v: string) => void; className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (wrapRef.current?.contains(e.target as Node)) return
+      setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+
+  const filtered = options.filter(o => o.toLowerCase().includes((query || value).toLowerCase()))
+
+  return (
+    <div ref={wrapRef} style={{ position: 'relative' }} className={className}>
+      <div style={{ display: 'flex', alignItems: 'center', cursor: 'text' }} onClick={() => { inputRef.current?.focus(); setOpen(true) }}>
+        <input ref={inputRef} className="adm-ebk-sel" style={{ flex: 1, paddingRight: 32 }}
+          placeholder={placeholder} value={query || value}
+          onFocus={() => { setOpen(true); setQuery(value) }}
+          onChange={e => { setQuery(e.target.value); onChange(e.target.value); setOpen(true) }}
+        />
+        <ChevronDown size={16} style={{ position: 'absolute', right: 10, pointerEvents: 'none', opacity: 0.5 }} />
+      </div>
+      {open && filtered.length > 0 && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, width: '100%', marginTop: 4, zIndex: 50,
+          background: 'rgba(28,12,3,0.95)', border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: 8, overflow: 'hidden', backdropFilter: 'blur(12px)',
+        }}>
+          {filtered.map(o => (
+            <div key={o} style={{
+              padding: '9px 14px', cursor: 'pointer', fontSize: 13,
+              color: value === o ? '#E8B44A' : 'rgba(255,255,255,0.85)',
+              background: value === o ? 'rgba(255,255,255,0.06)' : 'transparent',
+            }}
+              onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'rgba(255,255,255,0.08)' }}
+              onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = value === o ? 'rgba(255,255,255,0.06)' : 'transparent' }}
+              onClick={() => { onChange(o); setQuery(''); setOpen(false) }}>
+              {o}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 // API type from the admin ebooks endpoint
 type ApiEbook = {
@@ -414,9 +468,8 @@ function EbookForm({ ebooks, bookId, onBack }: { ebooks: Ebook[]; bookId: string
             </div>
             <div className="adm-ebk-field">
               <label className="adm-ebk-fieldlabel">Category <span className="adm-ebk-req">*</span></label>
-              <select className="adm-ebk-sel" value={f.category} onChange={e => f.setCategory(e.target.value)}>
-                {EBOOK_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <ComboInput value={f.category} options={EBOOK_CATEGORIES}
+                placeholder="Select or type a category..." onChange={v => f.setCategory(v)} />
             </div>
             <div className="adm-ebk-field">
               <label className="adm-ebk-fieldlabel">Description</label>
@@ -747,9 +800,8 @@ function MobileEbookForm({ ebooks, bookId, onBack }: { ebooks: Ebook[]; bookId: 
             </div>
             <div className="adm-ebk-field">
               <label className="adm-ebk-fieldlabel">Category <span className="adm-ebk-req">*</span></label>
-              <select className="adm-ebk-sel" value={f.category} onChange={e => f.setCategory(e.target.value)}>
-                {EBOOK_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <ComboInput value={f.category} options={EBOOK_CATEGORIES}
+                placeholder="Select or type a category..." onChange={v => f.setCategory(v)} />
             </div>
             <div className="adm-ebk-field">
               <label className="adm-ebk-fieldlabel">Description</label>
